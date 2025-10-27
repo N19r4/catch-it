@@ -1,23 +1,20 @@
-import logo from './logo.svg';
 import './App.css';
+import { Client } from 'boardgame.io/react';
+import { CatchIt } from './game';
+import { Board } from './Board';
+
+const CatchItClient = Client({
+  game: CatchIt,
+  board: Board,
+});
 
 function App() {
   return (
     <div className="App">
-      <header className="App-header">
-        <img src={logo} className="App-logo" alt="logo" />
-        <p>
-          Edit <code>src/App.js</code> and save to reload.
-        </p>
-        <a
-          className="App-link"
-          href="https://reactjs.org"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Learn React
-        </a>
-      </header>
+      <div style={{ textAlign: 'center', padding: '30px' }}>
+        <h1>Catch It!</h1>
+        <CatchItClient />
+      </div>
     </div>
   );
 }
