@@ -11,7 +11,7 @@ export const Board = ({ G, moves }) => {
           gridTemplateColumns: 'repeat(4, 200px)',
           justifyContent: 'center',
           gap: '10px',
-          marginBottom: '50px', backgroundColor: '#f0f8ff', padding: '20px', borderRadius: '10px'}}
+          marginBottom: '50px', backgroundColor: '#f0f8ff', padding: '30px', borderRadius: '10px'}}
       >
         {G.board.map((cardId, index) => {
           const card = G.deck.find((d) => d.id === cardId);
