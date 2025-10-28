@@ -1,14 +1,17 @@
-import './App.css';
+import './styles/App.css';
 import "primereact/resources/themes/lara-light-cyan/theme.css";
 import 'primeicons/primeicons.css';
 
 import { Client } from 'boardgame.io/react';
 import { PrimeReactProvider } from 'primereact/api';
 
-import { CatchIt } from './game';
-import { Board } from './Board';
+import { CatchIt } from './game/game';
+import { Board } from './components/Board';
+import { Users } from './components/Users';
+import { ReadyButton } from './components/ReadyButton';
 
 import { Menubar } from 'primereact/menubar';
+import { ProgressBar } from 'primereact/progressbar';
 
 const CatchItClient = Client({
   game: CatchIt,
@@ -39,7 +42,11 @@ function App() {
       <PrimeReactProvider>
         <Menubar model={items} start={start} />
         <div style={{ textAlign: 'center', padding: '30px' }}>
-          <h1>Catch It!</h1>
+          <ProgressBar value={50} style={{ margin: '10px 0' }}></ProgressBar>
+          <div style={{ display: 'flex', justifyContent: 'space-between'}}>
+            <Users />
+            <ReadyButton />
+          </div>
           <CatchItClient />
         </div>
       </PrimeReactProvider>
