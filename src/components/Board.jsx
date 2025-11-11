@@ -1,7 +1,8 @@
-export const Board = ({ G, moves }) => {
+export const Board = ({ G, ctx, moves }) => {
   if (!G || !G.board) return <div>Ładowanie gry...</div>;
 
-  const collected = G.collected || [];
+  const collected = G.playerCollections[ctx.currentPlayer] || [];
+  // console.log(G.playerCollections);
 
   return (
     <div style={{ textAlign: 'center' }}>
@@ -16,9 +17,7 @@ export const Board = ({ G, moves }) => {
           padding: '30px', 
           borderRadius: '10px'}}
       >
-        {G.board.map((cardId, index) => {
-          const card = G.deck.find((d) => d.id === cardId);
-
+        {G.board.map((card, index) => {
           return (
             <div
               key={index}
@@ -33,7 +32,7 @@ export const Board = ({ G, moves }) => {
                 position: 'relative',
                 transition: 'transform 0.3s ease',
               }}
-              onClick={() => card && moves.takeCard(card.id, index)}
+              onClick={() => card && moves.takeCard(card.id)}
               onMouseEnter={e => {
                 if (card)
                   e.currentTarget.style.transform = `translateY(-5px)`;
