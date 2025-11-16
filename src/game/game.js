@@ -1,7 +1,7 @@
 // src/game.js
 // import { INVALID_MOVE } from 'boardgame.io/core';
 
-function createDeck() {
+const createDeck = () => {
   const deck = [];
   const colors = ['brown', 'white', 'black'];
   const sizes = ['small', 'medium', 'large'];
@@ -32,69 +32,54 @@ const differsByOneFeature = (cardA, cardB) => {
 const calculateScore = (collection) => {
   if (collection.length < 2) return 0;
 
-  let maxChainLength = 0; 
   let currentChainLength = 1; 
 
   for (let i = 0; i < collection.length - 1; i++) {
     const cardA = collection[i];
     const cardB = collection[i+1];
 
-    if (differsByOneFeature(cardA, cardB)) {
-      currentChainLength++;
-    } else {
-      maxChainLength = Math.max(maxChainLength, currentChainLength);
-      currentChainLength = 1;
-    }
-  }
+    if (differsByOneFeature(cardA, cardB)) currentChainLength++;
+    else return currentChainLength;
 
-  maxChainLength = Math.max(maxChainLength, currentChainLength);
-  return maxChainLength > 1 ? maxChainLength : 0;
+  }
 }
 
-export const CatchIt = {
+exports.CatchIt = {
+  name: 'catch-it',
   setup: (ctx) => {
-    const deck = createDeck();
-    let shuffledDeck = ctx.random.Shuffle(deck);
-
-    const boardCards = shuffledDeck.slice(0, 16);
-    shuffledDeck = shuffledDeck.slice(16);
-
-    const playerCollections = [];
-    ctx.numPlayers = 3;
-    for (let i = 0; i < ctx.numPlayers; i++) {
-      const startingCard = shuffledDeck.splice(0, 1);
-      playerCollections.push(startingCard);
-    }
-
+    
     return {
-      board: boardCards,
-      playerCollections: playerCollections,
+      board: [],
+      playerCollections: [],
       passedPlayers: Array(ctx.numPlayers).fill(false),
     };
   },
 
   moves: {
-    takeCard({ G, ctx }, cardId) {
+    takeCard({ G, ctx }, cardId, playerID) {
       const indexOnBoard = G.board.findIndex(card => card != null && card.id === cardId);
       if (indexOnBoard !== -1) {
         const takenCard = G.board[indexOnBoard];
         G.board[indexOnBoard] = null;
-        G.playerCollections[ctx.currentPlayer].push(takenCard);
+        G.playerCollections[playerID].push(takenCard);
       }
     },
-    pass({ G, ctx }) {
+
+    pass({ G, ctx }, playerID) {
       const newPassedPlayers = [...G.passedPlayers];
-      newPassedPlayers[ctx.currentPlayer] = true;
+      newPassedPlayers[playerID] = true;
       return { ...G, passedPlayers: newPassedPlayers };
-    }
+    },
   },
 
-  endIf: (G, ctx) => {
-    if ((G.board && G.board.every(card => card === null)) || (G.newPassedPlayers && G.passedPlayers.every((passed) => passed))) {
+  endIf: ({G, ctx}) => {
+    if ((G.board && G.board.every(card => card === null)) || (G.passedPlayers && G.passedPlayers.every((passed) => passed))) {
 
       const finalScores = [];
       for (let i = 0; i < ctx.numPlayers; i++) {
         const collection = G.playerCollections[i];
+        if (!collection) return;
+
         finalScores[i] = calculateScore(collection);
       }
 
@@ -107,7 +92,7 @@ export const CatchIt = {
         }
       }
 
-      console.log("Game Over! Final Scores:", finalScores, "Winner: Player", winnerID);
+      console.log("Game Over! Final Scores:", finalScores, "Winner:", winnerID);
       return { 
         winner: winnerID, 
         scores: finalScores 
@@ -123,6 +108,23 @@ export const CatchIt = {
     realtimePhase: {
       start: true,
       movesPerTurn: null,
+      onBegin: ({ G, ctx, events, random}) =>  {
+
+        const deck = createDeck();
+        let shuffledDeck = random.Shuffle(deck);
+
+        const boardCards = shuffledDeck.slice(0, 16);
+        shuffledDeck = shuffledDeck.slice(16);
+
+        const playerCollections = Array(ctx.numPlayers).fill(null).map(() => []);
+
+        for (let i = 0; i < ctx.numPlayers; i++) {
+          const startingCard = shuffledDeck.splice(0, 1)[0];
+          playerCollections[i].push(startingCard);
+        }
+        G.board = boardCards;
+        G.playerCollections = playerCollections;
+      },
       endIf: () => false,
     },
   },
