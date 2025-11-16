@@ -2,10 +2,12 @@ import './styles/App.css';
 import "primereact/resources/themes/lara-light-cyan/theme.css";
 import 'primeicons/primeicons.css';
 
-import { Client } from 'boardgame.io/react';
+// import { Client } from 'boardgame.io/react';
+import { Lobby } from 'boardgame.io/react';
+import { Debug } from 'boardgame.io/debug';
 import { PrimeReactProvider } from 'primereact/api';
 
-import { CatchIt } from './game/game';
+import { CatchIt } from './game/game.js';
 import { Board } from './components/Board';
 import { Users } from './components/Users';
 import { ReadyButton } from './components/ReadyButton';
@@ -13,10 +15,12 @@ import { ReadyButton } from './components/ReadyButton';
 import { Menubar } from 'primereact/menubar';
 import { ProgressBar } from 'primereact/progressbar';
 
-const CatchItClient = Client({
+const gameComponents = {
   game: CatchIt,
   board: Board,
-});
+}
+
+// const CatchItClient = Client(gameComponents);
 
 function App() {
   const items = [
@@ -47,7 +51,9 @@ function App() {
             <Users />
             <ReadyButton />
           </div>
-          <CatchItClient />
+          {/* <CatchItClient /> */}
+
+          <Lobby gameServer="http://localhost:8000" lobbyServer="http://localhost:8000" gameComponents={[gameComponents]} />
         </div>
       </PrimeReactProvider>
     </div>
