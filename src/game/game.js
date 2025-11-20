@@ -44,7 +44,7 @@ const calculateScore = (collection) => {
   }
 }
 
-exports.CatchIt = {
+export const CatchIt = {
   name: 'catch-it',
   setup: (ctx) => {
     
