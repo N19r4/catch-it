@@ -1,7 +1,27 @@
+import './styles/App.css';
+import "primereact/resources/themes/lara-light-cyan/theme.css";
+import 'primeicons/primeicons.css';
+
+import { Client } from 'boardgame.io/react';
+import { PrimeReactProvider } from 'primereact/api';
+
+import { CatchIt } from './game/game';
+import { Board } from './components/Board';
+import { Users } from './components/Users';
+import { ReadyButton } from './components/ReadyButton';
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
 import HomePage from "./pages/HomePage";
 import GamePage from "./pages/GamePage";
+
 import { Menubar } from 'primereact/menubar';
+import { ProgressBar } from 'primereact/progressbar';
+
+const gameComponents = {
+  game: CatchIt,
+  board: Board,
+}
+
+// const CatchItClient = Client(gameComponents);
 
 function App() {
 
@@ -25,14 +45,24 @@ function App() {
 
 
   return (
-    <div>
-      <Menubar model={items} start={start} />
-      <Router>
+    <div className="App">
+      <PrimeReactProvider>
+        <Menubar model={items} start={start} />
+        <Router>
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/game" element={<GamePage />} />
         </Routes>
       </Router>
+        <div style={{ textAlign: 'center', padding: '30px' }}>
+          <ProgressBar value={50} style={{ margin: '10px 0' }}></ProgressBar>
+          <div style={{ display: 'flex', justifyContent: 'space-between'}}>
+            <Users />
+            <ReadyButton />
+          </div>
+          <CatchItClient />
+        </div>
+      </PrimeReactProvider>
     </div>
   );
 }

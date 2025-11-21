@@ -1,61 +1,131 @@
 // src/game.js
-import { INVALID_MOVE } from "boardgame.io/core";
+// import { INVALID_MOVE } from 'boardgame.io/core';
 
-export const CatchIt = {
-  setup: () => ({
-    ready: {},
-    deck: [
-      { id: 1, color: "brown", size: "small", mood: "happy" },
-      { id: 2, color: "white", size: "medium", mood: "angry" },
-      { id: 3, color: "brown", size: "medium", mood: "happy" },
-      { id: 4, color: "white", size: "small", mood: "angry" },
-      { id: 5, color: "brown", size: "small", mood: "angry" },
-      { id: 6, color: "white", size: "medium", mood: "happy" },
-      { id: 7, color: "brown", size: "medium", mood: "angry" },
-      { id: 8, color: "white", size: "small", mood: "happy" },
-      { id: 9, color: "brown", size: "small", mood: "happy" },
-      { id: 10, color: "white", size: "medium", mood: "angry" },
-      { id: 11, color: "brown", size: "medium", mood: "happy" },
-      { id: 12, color: "white", size: "small", mood: "angry" },
-      { id: 13, color: "brown", size: "small", mood: "angry" },
-      { id: 14, color: "white", size: "medium", mood: "happy" },
-      { id: 15, color: "brown", size: "medium", mood: "angry" },
-      { id: 16, color: "white", size: "small", mood: "happy" },
-    ],
-    collected: [{ id: 17, color: "brown", size: "small", mood: "happy" }], // karty gracza
-    board: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16], // karty na planszy
-  }),
+const createDeck = () => {
+  const deck = [];
+  const colors = ['brown', 'white', 'black'];
+  const sizes = ['small', 'medium', 'large'];
+  const moods = ['happy', 'angry', 'sad'];
+  let id = 0;
+
+  for (const color of colors) {
+    for (const size of sizes) {
+      for (const mood of moods) {
+        deck.push({ id: id++, color, size, mood });
+      }
+    }
+  }
+  return deck;
+}
+
+
+const differsByOneFeature = (cardA, cardB) => {
+  let diffCount = 0;
+  
+  if (cardA.color !== cardB.color) diffCount++;
+  if (cardA.size !== cardB.size) diffCount++;
+  if (cardA.mood !== cardB.mood) diffCount++;
+
+  return diffCount === 1 || diffCount === 0; 
+}
+
+const calculateScore = (collection) => {
+  if (collection.length < 2) return 0;
+
+  let currentChainLength = 1; 
+
+  for (let i = 0; i < collection.length - 1; i++) {
+    const cardA = collection[i];
+    const cardB = collection[i+1];
+
+    if (differsByOneFeature(cardA, cardB)) currentChainLength++;
+    else return currentChainLength;
+
+  }
+}
+
+exports.CatchIt = {
+  name: 'catch-it',
+  setup: (ctx) => {
+    
+    return {
+      board: [],
+      playerCollections: [],
+      passedPlayers: Array(ctx.numPlayers).fill(false),
+    };
+  },
 
   moves: {
-    toggleReady(G, ctx) {
-      const id = ctx.currentPlayer;
-      G.ready[id] = !G.ready[id];
+    takeCard({ G, ctx }, cardId, playerID) {
+      const indexOnBoard = G.board.findIndex(card => card != null && card.id === cardId);
+      if (indexOnBoard !== -1) {
+        const takenCard = G.board[indexOnBoard];
+        G.board[indexOnBoard] = null;
+        G.playerCollections[playerID].push(takenCard);
+      }
     },
-    takeCard({ G, ctx }, cardId, index) {
-      const card = G.deck.find((d) => d.id === cardId);
-      if (!card) return INVALID_MOVE;
 
-      // jeśli nie ma jeszcze żadnej karty – można wziąć
-      if (G.collected.length === 0) {
-        return { ...G, collected: [card] };
+    pass({ G, ctx }, playerID) {
+      const newPassedPlayers = [...G.passedPlayers];
+      newPassedPlayers[playerID] = true;
+      return { ...G, passedPlayers: newPassedPlayers };
+    },
+  },
+
+  endIf: ({G, ctx}) => {
+    if ((G.board && G.board.every(card => card === null)) || (G.passedPlayers && G.passedPlayers.every((passed) => passed))) {
+
+      const finalScores = [];
+      for (let i = 0; i < ctx.numPlayers; i++) {
+        const collection = G.playerCollections[i];
+        if (!collection) return;
+
+        finalScores[i] = calculateScore(collection);
       }
 
-      // const last = G.collected[G.collected.length - 1];
-      // const diffCount = ['color', 'size', 'mood'].filter(
-      //     (attr) => card[attr] !== last[attr]
-      // ).length;
+      let winnerID = 0;
+      let maxScore = 0;
+      for (let i = 0; i < finalScores.length; i++) {
+        if (finalScores[i] > maxScore) {
+          maxScore = finalScores[i];
+          winnerID = i;
+        }
+      }
 
-      // if (diffCount === 1) {
-      //     // ok, można wziąć
-      return {
-        ...G,
-        collected: [...G.collected, card],
-        board: G.board.map((id, i) => (i === index ? null : id)),
+      console.log("Game Over! Final Scores:", finalScores, "Winner:", winnerID);
+      return { 
+        winner: winnerID, 
+        scores: finalScores 
       };
-      //     }
+    }
+  },
 
-      //     // nie spełnia warunku
-      //     return INVALID_MOVE;
+  turn: {
+    activePlayers: { all: 'realtimePhase' },
+  },
+
+  phases: {
+    realtimePhase: {
+      start: true,
+      movesPerTurn: null,
+      onBegin: ({ G, ctx, events, random}) =>  {
+
+        const deck = createDeck();
+        let shuffledDeck = random.Shuffle(deck);
+
+        const boardCards = shuffledDeck.slice(0, 16);
+        shuffledDeck = shuffledDeck.slice(16);
+
+        const playerCollections = Array(ctx.numPlayers).fill(null).map(() => []);
+
+        for (let i = 0; i < ctx.numPlayers; i++) {
+          const startingCard = shuffledDeck.splice(0, 1)[0];
+          playerCollections[i].push(startingCard);
+        }
+        G.board = boardCards;
+        G.playerCollections = playerCollections;
+      },
+      endIf: () => false,
     },
   },
 };

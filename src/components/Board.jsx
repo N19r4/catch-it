@@ -1,7 +1,39 @@
-export const Board = ({ G, moves }) => {
+import { useState, useEffect } from "react";
+import { ToggleButton } from 'primereact/togglebutton';
+import { Button } from "primereact/button";
+import { Dialog } from 'primereact/dialog';
+
+const GameOverModal = ({ scores }) => {
+  if (!scores) return null;
+
+  const maxScore = Math.max(...scores);
+  const winners = scores.reduce((acc, score, index) => {
+    if (score === maxScore) acc.push(index);
+    return acc;
+  }, []);
+  const winnerText = winners.length > 1 ? `Winners: Players ${winners.join(', ')}` : `Winner: Player ${winners[0]}`;
+
+  return (
+    <Dialog header="Game is Over!" visible={true} style={{width: '300px'}} closable={false} draggable={false} modal>
+      <p>{winnerText}</p>
+    </Dialog>
+  );
+};
+
+export const Board = ({ G, ctx, moves, playerID, reset }) => {
+  const [checked, setChecked] = useState(true);
+  const [showGameOver, setShowGameOver] = useState(!!ctx.gameover);
+
+  useEffect(() => {
+    if (ctx.gameover) {
+      setShowGameOver(true);
+    }
+  }, [ctx.gameover]);
+    
+
   if (!G || !G.board) return <div>Ładowanie gry...</div>;
 
-  const collected = G.collected || [];
+  const collected = G.playerCollections[playerID] || [];
 
   return (
     <div style={{ textAlign: "center" }}>
@@ -17,9 +49,7 @@ export const Board = ({ G, moves }) => {
           borderRadius: "10px",
         }}
       >
-        {G.board.map((cardId, index) => {
-          const card = G.deck.find((d) => d.id === cardId);
-
+        {G.board.map((card, index) => {
           return (
             <div
               key={index}
@@ -34,9 +64,10 @@ export const Board = ({ G, moves }) => {
                 position: "relative",
                 transition: "transform 0.3s ease",
               }}
-              onClick={() => card && moves.takeCard(card.id, index)}
-              onMouseEnter={(e) => {
-                if (card) e.currentTarget.style.transform = `translateY(-5px)`;
+              onClick={() => card && moves.takeCard(card.id, playerID)}
+              onMouseEnter={e => {
+                if (card)
+                  e.currentTarget.style.transform = `translateY(-5px)`;
               }}
               onMouseLeave={(e) => {
                 if (card) e.currentTarget.style.transform = `translateY(0)`;
@@ -56,7 +87,7 @@ export const Board = ({ G, moves }) => {
         })}
       </div>
 
-      <div>
+      <div style={{height: '200px'}}>
         {collected.map((card, index) => (
           <div
             key={card.id}
@@ -80,6 +111,14 @@ export const Board = ({ G, moves }) => {
           </div>
         ))}
       </div>
+
+      <div>
+        <ToggleButton checked={checked} onChange={(e) => { setChecked(e.value); moves.pass(playerID); }} onLabel="Pass" offLabel="You Passed" disabled={!checked} />
+      </div>
+
+      {showGameOver && ctx.gameover && (
+        <GameOverModal scores={ctx.gameover.scores}/>
+      )}
     </div>
   );
 };
