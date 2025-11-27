@@ -1,7 +1,10 @@
 # app/main.py
 from fastapi import FastAPI
+import sys
+print(sys.path)
 from app.routes import lobby_routes
 from app.routes.match_routes import router as match_router
+
 
 app = FastAPI(title="Boardgame Lobby API")
 
