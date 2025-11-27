@@ -1,13 +1,25 @@
 from pydantic import BaseModel
 from typing import Optional
+from datetime import datetime
 
+class Match(BaseModel):
+    id: str
+    name: str
+    host: str
+    players: list[str]
+    maxPlayers: int
+    isPrivate: bool
+    passwordHash: Optional[str] = None  # <- zamiast password
+    status: str
+    createdAt: datetime
+    updatedAt: datetime
 
 class MatchCreateRequest(BaseModel):
-    playerName: str
-    numPlayers: int
+    playerName: constr(min_length=1, max_length=32)   # type: ignore
+    numPlayers: conint(ge=2, le=10)                   # type: ignore
     isPrivate: bool = False
-    password: Optional[str] = None
-    roomName: Optional[str] = None  # opcjonalnie, jeśli front kiedyś zacznie to wysyłać
+    password: Optional[constr(min_length=4, max_length=64)] = None  # type: ignore
+    roomName: Optional[constr(min_length=1, max_length=64)] = None  # type: ignore
 
 
 class MatchJoinRequest(BaseModel):
