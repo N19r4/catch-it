@@ -11,7 +11,7 @@ export const CreateGame = ({
   setNumPlayers,
   isPrivate,
   setIsPrivate,
-  handleStart,
+  handleCreate,
   onSettingPassword,
 }) => {
   return (
@@ -87,7 +87,7 @@ export const CreateGame = ({
           style={{ marginTop: "20px", fontSize: "20px" }}
           label="Create Game"
           icon="pi pi-play"
-          onClick={handleStart}
+          onClick={handleCreate}
           disabled={!playerName.trim()}
         />
       </div>

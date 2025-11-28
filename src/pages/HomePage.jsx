@@ -1,5 +1,10 @@
-import React, { useState, useEffect } from "react";
-
+import React, { useState, useEffect, useRef } from "react";
+import { Toast } from "primereact/toast";
+import {
+  createGameMatch,
+  getMatchDetails,
+  joinGameMatch,
+} from "../api/gameApi";
 import "../styles/HomePage.css";
 import bgImage from "../assets/solen-feyissa-PLqBToEPiqs-unsplash.jpg";
 import { useNavigate } from "react-router-dom";
@@ -9,41 +14,132 @@ import { PasswordModal } from "../components/PasswordModal";
 
 const HomePage = () => {
   const navigate = useNavigate();
+  const toast = useRef(null);
+  const showToast = (severity, summary, detail, life = 3000) => {
+    toast.current.show({ severity, summary, detail, life });
+  };
 
   const [playerName, setPlayerName] = useState("");
   const [numPlayers, setNumPlayers] = useState(2);
   const [isPrivate, setIsPrivate] = useState(false);
   const [playerNameJoin, setPlayerNameJoin] = useState("");
-  const [RoomID, setRoomID] = useState("");
+  const [matchId, setMatchId] = useState("");
+  const [enteredMatchId, setEnteredMatchId] = useState("");
   const [password, setPassword] = useState("");
+  const [enteredPassword, setEnteredPassword] = useState("");
   const [showSetPasswordModal, setShowSetPasswordModal] = useState(false);
+  const [showEnterPasswordModal, setShowEnterPasswordModal] = useState(false);
+  const [pendingJoinData, setPendingJoinData] = useState(null);
 
-  const handleStart = () => {
+  const handleCreate = async () => {
     console.log("Nickname:", playerName);
     console.log("Number of players:", numPlayers);
     console.log("isPrivate: ", isPrivate);
-    const data = { playerName, numPlayers, isPrivate };
-    const jsonData = JSON.stringify(data);
-    console.log(jsonData);
-    navigate("/game", { state: { numPlayers } });
+    console.log("password: ", password);
+    try {
+      const result = await createGameMatch({
+        playerName,
+        numPlayers,
+        isPrivate,
+        password,
+      });
+
+      console.log("Match created:", result);
+      navigate("/game", { state: { numPlayers } });
+    } catch (err) {
+      console.error(err.message);
+    }
   };
 
-  const handleJoin = () => {
+  const handleJoin = async ({ matchId, playerName, password }) => {
+    console.log("%c>>> handleJoin CALLED WITH:", "color: cyan");
+    console.log("matchId:", matchId);
+    console.log("playerName:", playerName);
+    console.log("password:", password);
     console.log("Nickname:", playerName);
-    console.log("Number of players:", numPlayers);
-    console.log("isPrivate: ", isPrivate);
-    const data = { playerName, numPlayers, isPrivate };
-    const jsonData = JSON.stringify(data);
-    console.log(jsonData);
-    navigate("/game", { state: { numPlayers } });
+    console.log("Entered match ID:", matchId);
+
+    try {
+      const matchDetails = await getMatchDetails(matchId);
+
+      if (!matchDetails.exists) {
+        showToast("error", "No match found", "No match found with this ID!");
+        return false;
+      }
+
+      if (matchDetails.isPrivate && !password) {
+        setPendingJoinData({ matchId, playerName });
+        setShowEnterPasswordModal(true);
+        return false;
+      }
+
+      const result = await joinGameMatch({
+        matchId,
+        playerName,
+        password,
+      });
+
+      if (!result.success) {
+        switch (result.error) {
+          case "WRONG_PASSWORD":
+            showToast(
+              "error",
+              "Wrong password",
+              "The password you entered is incorrect."
+            );
+            break;
+          case "MATCH_FULL":
+            showToast(
+              "warn",
+              "Match full",
+              "This match already has all players!"
+            );
+            break;
+          default:
+            showToast("error", "Error", "Something went wrong.");
+        }
+        return false;
+      }
+
+      console.log("Joined match successfully!");
+      navigate("/game", { state: { numPlayers } });
+    } catch (err) {
+      console.error(err.message);
+    }
   };
 
-  const onPasswordModalHide = () => {
+  const onEnterPasswordModalSubmit = async (passwd) => {
+    if (!pendingJoinData) return;
+    console.log("onEnterPasswordModalSubmit: pending dats:", pendingJoinData);
+
+    const success = await handleJoin({
+      matchId: pendingJoinData.matchId,
+      playerName: pendingJoinData.playerName,
+      password: passwd,
+    });
+
+    if (!success) return;
+
+    if (success) {
+      setShowEnterPasswordModal(false);
+      setPendingJoinData(null);
+      setEnteredPassword("");
+      setEnteredMatchId("");
+    }
+  };
+
+  const onEnterPasswordModalHide = () => {
+    setShowEnterPasswordModal(false);
+    setEnteredPassword("");
+    setEnteredMatchId("");
+  };
+
+  const onSetPasswordModalHide = () => {
     setShowSetPasswordModal(false);
     setIsPrivate(false);
   };
 
-  const onPasswordModalSubmit = (passwd) => {
+  const onSetPasswordModalSubmit = (passwd) => {
     console.log("Password: ", passwd);
     setPassword(passwd);
     setShowSetPasswordModal(false);
@@ -71,6 +167,8 @@ const HomePage = () => {
         backgroundRepeat: "no-repeat",
       }}
     >
+      <Toast ref={toast} position="top-right" />
+
       <CreateGame
         playerName={playerName}
         setPlayerName={setPlayerName}
@@ -78,22 +176,29 @@ const HomePage = () => {
         setNumPlayers={setNumPlayers}
         isPrivate={isPrivate}
         setIsPrivate={setIsPrivate}
-        handleStart={handleStart}
+        handleCreate={handleCreate}
       />
 
       <JoinGame
         playerName={playerNameJoin}
         setPlayerName={setPlayerNameJoin}
-        RoomID={RoomID}
-        setRoomID={setRoomID}
+        matchId={enteredMatchId}
+        setMatchId={setEnteredMatchId}
         handleJoin={handleJoin}
       />
 
       <PasswordModal
         visible={showSetPasswordModal}
-        onHide={onPasswordModalHide}
-        onSubmit={onPasswordModalSubmit}
+        onHide={onSetPasswordModalHide}
+        onSubmit={onSetPasswordModalSubmit}
         mode="set"
+      />
+
+      <PasswordModal
+        visible={showEnterPasswordModal}
+        onHide={onEnterPasswordModalHide}
+        onSubmit={onEnterPasswordModalSubmit}
+        mode="enter"
       />
     </div>
   );
