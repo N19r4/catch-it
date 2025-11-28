@@ -12,6 +12,7 @@ import { ReadyButton } from "./components/ReadyButton";
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
 import GamePage from "./pages/GamePage";
 import HomePage from "./pages/HomePage";
+import LobbyPage from "./pages/LobbyPage";
 import { Menubar } from "primereact/menubar";
 import { ProgressBar } from "primereact/progressbar";
 import { useNavigate } from "react-router-dom";
@@ -47,11 +48,18 @@ function App() {
   return (
     <div className="App">
       <PrimeReactProvider>
-        <Menubar model={items} start={start} end={<h2 style={{ marginRight: "20px", color: "#06b6d4" }}>Catch It!</h2>} />
+        <Menubar
+          model={items}
+          start={start}
+          end={
+            <h2 style={{ marginRight: "20px", color: "#06b6d4" }}>Catch It!</h2>
+          }
+        />
         <Router>
           <Routes>
             <Route path="/" element={<HomePage />} />
             <Route path="/game" element={<GamePage />} />
+            <Route path="/lobby" element={<LobbyPage />} />
           </Routes>
         </Router>
         {/* <div style={{ textAlign: 'center', padding: '30px' }}>

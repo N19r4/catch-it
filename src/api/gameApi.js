@@ -123,8 +123,8 @@ export function getMatchStatus(matchId) {
       matchId: "ABC123",
       owner: "Ola",
       players: ["Ola", "Kasia"],
-      numPlayers: 4,
-      allPlayersJoined: false,
+      numPlayers: 2,
+      allPlayersJoined: true,
     });
   }
   return request(`/matches/${matchId}/status`, "GET");

@@ -45,7 +45,9 @@ const HomePage = () => {
       });
 
       console.log("Match created:", result);
-      navigate("/game", { state: { numPlayers } });
+      const matchId = result.matchId; 
+      console.log("Created match ID:", matchId);
+      navigate("/lobby", { state: { matchId, playerName } });
     } catch (err) {
       console.error(err.message);
     }
@@ -102,7 +104,7 @@ const HomePage = () => {
       }
 
       console.log("Joined match successfully!");
-      navigate("/game", { state: { numPlayers } });
+      navigate("/lobby", { state: { matchId, playerName } });
     } catch (err) {
       console.error(err.message);
     }
