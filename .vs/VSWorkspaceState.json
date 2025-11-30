@@ -1,12 +1,16 @@
 {
   "ExpandedNodes": [
     "",
-    "\\server",
+    "\\backend",
+    "\\backend\\app",
+    "\\backend\\app\\config",
+    "\\backend\\app\\models",
+    "\\backend\\app\\routes",
+    "\\backend\\config",
+    "\\backend\\security",
     "\\src",
-    "\\src\\game",
-    "\\src\\styles",
     "\\src\\tests"
   ],
-  "SelectedNode": "\\src\\game\\game.js",
+  "SelectedNode": "\\backend\\app\\main.py",
   "PreviewInSolutionExplorer": false
 }

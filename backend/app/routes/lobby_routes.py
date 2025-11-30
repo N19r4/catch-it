@@ -2,7 +2,7 @@
 from fastapi import APIRouter, HTTPException
 from app.models.lobby_model import Lobby, LobbyUpdate
 from app.services.firebase_service import db
-from app.security.passwords import hash_password
+from security.passwords import hash_password
 from datetime import datetime
 
 router = APIRouter()

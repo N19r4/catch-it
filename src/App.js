@@ -53,7 +53,7 @@ function App() {
           </div>
           {/* <CatchItClient /> */}
 
-                  <Lobby gameServer="https://catch-it-f025f.web.app" lobbyServer="https://catch-it-f025f.web.app" gameComponents={[gameComponents]} />
+                  <Lobby gameServer="https://catchit-backend-517247682734.europe-central2.run.app/games/catch-it/matches" lobbyServer="https://catchit-backend-517247682734.europe-central2.run.app/games/catch-it/matches" gameComponents={[gameComponents]} />
         </div>
       </PrimeReactProvider>
     </div>

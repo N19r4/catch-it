@@ -1,4 +1,4 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, constr, conint
 from typing import Optional
 from datetime import datetime
 

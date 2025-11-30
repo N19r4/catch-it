@@ -2,7 +2,7 @@ from fastapi import APIRouter, HTTPException
 from datetime import datetime
 
 from app.services.firebase_service import db
-from app.security.passwords import hash_password, verify_password
+from security.passwords import hash_password, verify_password
 from app.models.lobby_model import Lobby
 from app.models.match_model import (
     MatchCreateRequest,
@@ -10,7 +10,7 @@ from app.models.match_model import (
     MatchStartRequest,
 )
 
-router = APIRouter(prefix="/matches", tags=["matches"])
+router = APIRouter(prefix="/games/catch-it/matches", tags=["matches"])
 collection = db.collection("lobbies")  # <— MECZE = LOBBY
 
 
