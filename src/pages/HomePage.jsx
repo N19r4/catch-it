@@ -45,7 +45,7 @@ const HomePage = () => {
       });
 
       console.log("Match created:", result);
-      const matchId = result.matchId; 
+      const matchId = result.matchId;
       console.log("Created match ID:", matchId);
       navigate("/lobby", { state: { matchId, playerName } });
     } catch (err) {
@@ -159,6 +159,7 @@ const HomePage = () => {
     <div
       style={{
         display: "flex",
+        flexWrap: "wrap",
         justifyContent: "center",
         minHeight: "calc(100vh - 87px)",
         overflow: "hidden",
