@@ -1,8 +1,10 @@
 # app/main.py
 from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
+import sys
+print(sys.path)
 from app.routes import lobby_routes
 from app.routes.match_routes import router as match_router
+
 
 app = FastAPI(title="Boardgame Lobby API")
 
@@ -15,7 +17,7 @@ async def root():
 
 origins = [
     "https://catch-it-f025f.web.app",
-    # lub "*" jeœli chcesz zezwoliæ wszystkim (niezalecane w prod)
+    # lub "*" jeï¿½li chcesz zezwoliï¿½ wszystkim (niezalecane w prod)
 ]
 
 app.add_middleware(
