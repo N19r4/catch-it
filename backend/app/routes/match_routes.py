@@ -1,10 +1,12 @@
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Query as FastQuery
 from datetime import datetime
+
+from google.cloud.firestore_v1 import Query
 
 from app.services.firebase_service import db
 from app.security.passwords import hash_password, verify_password
-from app.models.lobby_model import Lobby
 from app.models.match_model import (
+    Match,
     MatchCreateRequest,
     MatchJoinRequest,
     MatchStartRequest,
@@ -25,24 +27,28 @@ async def create_match(payload: MatchCreateRequest):
     if payload.isPrivate and payload.password:
         password_hash = hash_password(payload.password)
 
-    lobby = Lobby(
+    from datetime import datetime
+
+    match = Match(
         name=payload.roomName or "Room",
         host=payload.playerName,
         players=[payload.playerName],
         maxPlayers=payload.numPlayers,
         isPrivate=payload.isPrivate,
-        passwordHash=password_hash,   # ZAMIENNIK dla plain password
+        passwordHash=password_hash,  # ZAMIENNIK dla plain password
         status="Waiting",
+        createdAt=datetime.utcnow(),
+        updatedAt=datetime.utcnow(),
     )
 
-    doc_ref = collection.document(lobby.id)
-    doc_ref.set(lobby.dict())
+    doc_ref = collection.document(match.id)
+    doc_ref.set(match.dict())
 
     return {
-        "matchID": lobby.id,
-        "owner": lobby.host,
-        "numPlayers": lobby.maxPlayers,
-        "isPrivate": lobby.isPrivate,
+        "matchID": match.id,
+        "owner": match.host,
+        "numPlayers": match.maxPlayers,
+        "isPrivate": match.isPrivate,
     }
 
 
@@ -157,3 +163,93 @@ async def start_match(matchID: str, payload: MatchStartRequest):
     )
 
     return {"started": True}
+
+
+@router.get("/public")
+async def list_public_matches(
+    page: int = FastQuery(1, ge=1),
+    pageSize: int = FastQuery(10, ge=1, le=50),
+):
+    """
+    Lista publicznych meczy z paginacją.
+    page – numer strony (od 1)
+    pageSize – liczba wyników na stronę
+    """
+
+    try:
+        offset = (page - 1) * pageSize
+
+        query = (
+            collection.where("isPrivate", "==", False)
+            .order_by("createdAt", direction=Query.DESCENDING)  # <-- DZIAŁA
+            .offset(offset)
+            .limit(pageSize)
+        )
+
+        docs = query.stream()
+        items: list[Match] = []
+
+        for doc in docs:
+            data = doc.to_dict()
+            data["id"] = data.get("id") or doc.id
+            items.append(Match(**data))
+
+        has_more = len(items) == pageSize
+
+        return {
+            "page": page,
+            "pageSize": pageSize,
+            "hasMore": has_more,
+            "items": items,
+        }
+
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@router.delete("/cleanup")
+async def cleanup_matches():
+    """
+    Usuwa:
+    - mecze starsze niż 1 dzień (po updatedAt)
+    - mecze puste (brak graczy w lobby)
+    """
+    now = datetime.utcnow()
+    cutoff = now - timedelta(days=1)
+
+    deleted_ids = set()
+
+    # 1) Mecze starsze niż 1 dzień
+    try:
+        stale_query = collection.where("updatedAt", "<", cutoff)
+        stale_docs = list(stale_query.stream())
+        for doc in stale_docs:
+            doc.reference.delete()
+            deleted_ids.add(doc.id)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error cleaning stale matches: {e}")
+
+    # 2) Mecze puste (brak graczy lub pusta lista)
+    try:
+        # osobno, bo Firestore nie ma OR na polu w tej wersji
+        all_docs = collection.stream()
+        empty_docs = []
+        for doc in all_docs:
+            if doc.id in deleted_ids:
+                continue  # już usunięty w poprzednim kroku
+
+            data = doc.to_dict() or {}
+            players = data.get("players", [])
+
+            if not players or len(players) == 0:
+                empty_docs.append(doc)
+
+        for doc in empty_docs:
+            doc.reference.delete()
+            deleted_ids.add(doc.id)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error cleaning empty matches: {e}")
+
+    return {
+        "deletedCount": len(deleted_ids),
+        "deletedIDs": list(deleted_ids),
+    }
