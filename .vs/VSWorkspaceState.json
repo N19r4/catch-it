@@ -3,14 +3,10 @@
     "",
     "\\backend",
     "\\backend\\app",
-    "\\backend\\app\\config",
-    "\\backend\\app\\models",
-    "\\backend\\app\\routes",
-    "\\backend\\config",
     "\\backend\\security",
-    "\\src",
+    "\\src\\components",
     "\\src\\tests"
   ],
-  "SelectedNode": "\\backend\\app\\main.py",
+  "SelectedNode": "\\public",
   "PreviewInSolutionExplorer": false
 }
