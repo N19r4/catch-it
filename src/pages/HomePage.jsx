@@ -45,7 +45,7 @@ const HomePage = () => {
       });
 
       console.log("Match created:", result);
-      const matchId = result.matchId; 
+      const matchId = result.matchID;
       console.log("Created match ID:", matchId);
       navigate("/lobby", { state: { matchId, playerName } });
     } catch (err) {
@@ -142,9 +142,18 @@ const HomePage = () => {
   };
 
   const onSetPasswordModalSubmit = (passwd) => {
-    console.log("Password: ", passwd);
-    setPassword(passwd);
-    setShowSetPasswordModal(false);
+    if (passwd.length < 4) {
+      showToast(
+        "error",
+        "Password too short",
+        "The password must contain at least 4 characters."
+      );
+      return;
+    } else {
+      console.log("Password: ", passwd);
+      setPassword(passwd);
+      setShowSetPasswordModal(false);
+    }
   };
 
   useEffect(() => {
