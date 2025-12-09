@@ -128,7 +128,7 @@ export function joinGameMatch({ matchId, playerName, password }) {
       numPlayers: 4,
     });
   }
-  return request(`/matches/${matchId}/join`, "POST", {
+  return request(`/matches/join`, "POST", {
     matchId,
     playerName,
     password,
