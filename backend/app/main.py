@@ -1,5 +1,6 @@
 # app/main.py
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 import sys
 print(sys.path)
 import sys
@@ -19,7 +20,7 @@ origins = [
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=origins,
     allow_credentials=True,
     allow_methods=["*"],   # ważne, żeby OPTIONS też był
     allow_headers=["*"],   # na początek możesz dać *, potem ewentualnie zawęzić
