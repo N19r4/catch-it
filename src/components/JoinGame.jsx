@@ -1,5 +1,3 @@
-import { InputNumber } from "primereact/inputnumber";
-import { Checkbox } from "primereact/checkbox";
 import { InputText } from "primereact/inputtext";
 import { Button } from "primereact/button";
 import { Card } from "primereact/card";
@@ -11,7 +9,7 @@ export const JoinGame = ({
   setMatchId,
   handleJoin,
 }) => {
-  console.log("JoinGame props:", { playerName, matchId });
+  //console.log("JoinGame props:", { playerName, matchId });
   return (
     <Card
       title={

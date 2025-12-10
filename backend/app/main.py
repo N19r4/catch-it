@@ -1,10 +1,13 @@
 # app/main.py
 from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
+import sys
+print(sys.path)
 import sys
 print(sys.path)
 from app.routes import lobby_routes
 from app.routes.match_routes import router as match_router
+
+from starlette.middleware.cors import CORSMiddleware
 
 
 app = FastAPI(title="Boardgame Lobby API")

@@ -16,6 +16,7 @@ import LobbyPage from "./pages/LobbyPage";
 import { Menubar } from "primereact/menubar";
 import { ProgressBar } from "primereact/progressbar";
 import { useNavigate } from "react-router-dom";
+import { Lobby } from "boardgame.io/react";
 
 const gameComponents = {
   game: CatchIt,
@@ -62,14 +63,26 @@ function App() {
             <Route path="/lobby" element={<LobbyPage />} />
           </Routes>
         </Router>
-        {/* <div style={{ textAlign: 'center', padding: '30px' }}>
-          <ProgressBar value={50} style={{ margin: '10px 0' }}></ProgressBar>
-          <div style={{ display: 'flex', justifyContent: 'space-between'}}>
-            <Users />
-            <ReadyButton />
-          </div>
-          <CatchItClient />
-        </div> */}
+
+        {/* Zakomentowany kod testowy */}
+        {/*
+      <div style={{ textAlign: 'center', padding: '30px' }}>
+        <ProgressBar value={50} style={{ margin: '10px 0' }}></ProgressBar>
+        <div style={{ display: 'flex', justifyContent: 'space-between'}}>
+          <Users />
+          <ReadyButton />
+        </div>
+        <CatchItClient />
+      </div>
+      */}
+
+        {/* Aktywny komponent Lobby
+        <Lobby
+          gameServer="https://catchit-backend-517247682734.europe-central2.run.app"
+          lobbyServer="https://catchit-backend-517247682734.europe-central2.run.app"
+          gameComponents={[gameComponents]}
+              />
+         */}
       </PrimeReactProvider>
     </div>
   );

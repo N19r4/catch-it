@@ -1,5 +1,6 @@
-const API_URL = "http://localhost:3000";
-const MOCK = true;
+const API_URL =
+  "https://catchit-backend-517247682734.europe-central2.run.app/games/catch-it";
+const MOCK = false;
 
 // Mock helper
 function mockResponse(data, delay = 500) {
@@ -12,7 +13,10 @@ function mockResponse(data, delay = 500) {
 async function request(endpoint, method = "GET", body) {
   const options = {
     method,
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+      "Access-Control-Allow-Origin": "*",
+    },
   };
 
   if (body) {
@@ -30,7 +34,7 @@ async function request(endpoint, method = "GET", body) {
 }
 
 // POST create match
-export function createGameMatch({
+export async function createGameMatch({
   playerName,
   numPlayers,
   isPrivate,
@@ -44,12 +48,27 @@ export function createGameMatch({
       isPrivate,
     });
   }
-  return request("/matches/create", "POST", {
+
+  console.log("[createGameMatch] Sending payload:", {
     playerName,
     numPlayers,
     isPrivate,
     password,
   });
+
+  try {
+    const response = await request("/matches/create", "POST", {
+      playerName,
+      numPlayers,
+      isPrivate,
+      password,
+    });
+    console.log("[createGameMatch] Received response:", response);
+    return response;
+  } catch (err) {
+    console.error("[createGameMatch] ERROR:", err);
+    throw err;
+  }
 }
 
 // GET match info

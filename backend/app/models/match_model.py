@@ -1,4 +1,4 @@
-from pydantic import BaseModel, constr, conint
+from pydantic import BaseModel, field_validator, constr, conint
 from typing import Optional
 from datetime import datetime
 
