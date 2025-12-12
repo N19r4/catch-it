@@ -34,7 +34,7 @@ export const CreateGame = ({
         <InputText
           value={playerName}
           onChange={(e) => setPlayerName(e.target.value)}
-          placeholder="Create your nickname"
+          placeholder="Set your nickname"
           className="p-inputtext-lg"
           style={{
             marginTop: "10px",
@@ -43,7 +43,6 @@ export const CreateGame = ({
             fontSize: "18px",
           }}
         />
-        <br />
 
         <div
           style={{
@@ -54,8 +53,7 @@ export const CreateGame = ({
           }}
         >
           <label htmlFor="numPlayers" style={{ marginRight: "10px" }}>
-            Number <br />
-            of players
+            Number of players
           </label>
           <InputNumber
             id="numPlayers"
@@ -86,7 +84,8 @@ export const CreateGame = ({
         <Button
           style={{ marginTop: "20px", fontSize: "20px" }}
           label="Create Game"
-          icon="pi pi-play"
+          icon="pi pi-arrow-right"
+          iconPos="right"
           onClick={handleCreate}
           disabled={!playerName.trim()}
         />

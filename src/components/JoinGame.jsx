@@ -9,7 +9,6 @@ export const JoinGame = ({
   setMatchID,
   handleJoin,
 }) => {
-  //console.log("JoinGame props:", { playerName, matchId });
   return (
     <Card
       title={
@@ -28,19 +27,6 @@ export const JoinGame = ({
     >
       <div style={{ textAlign: "center", padding: "40px" }}>
         <InputText
-          value={playerName}
-          onChange={(e) => setPlayerName(e.target.value)}
-          placeholder="Create your nickname"
-          className="p-inputtext-lg"
-          style={{
-            marginTop: "10px",
-            marginBottom: "10px",
-            width: "220px",
-            fontSize: "18px",
-          }}
-        />
-        <br />
-        <InputText
           value={matchID}
           onChange={(e) => setMatchID(e.target.value)}
           placeholder="Enter Room ID"
@@ -52,14 +38,25 @@ export const JoinGame = ({
             fontSize: "18px",
           }}
         />
-        <br />
-        <br />
-        <br />
+
+        <InputText
+          value={playerName}
+          onChange={(e) => setPlayerName(e.target.value)}
+          placeholder="Set your nickname"
+          className="p-inputtext-lg"
+          style={{
+            marginTop: "10px",
+            marginBottom: "10px",
+            width: "220px",
+            fontSize: "18px",
+          }}
+        />
 
         <Button
           style={{ marginTop: "20px", fontSize: "20px" }}
           label="Join Game"
-          icon="pi pi-play"
+          icon="pi pi-arrow-right"
+          iconPos="right"
           onClick={() =>
             handleJoin({
               matchID,
