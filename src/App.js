@@ -1,5 +1,7 @@
 import "./styles/App.css";
+import "./styles/App.css";
 import "primereact/resources/themes/lara-light-cyan/theme.css";
+import "primeicons/primeicons.css";
 import "primeicons/primeicons.css";
 
 import { PrimeReactProvider } from "primereact/api";
@@ -24,6 +26,9 @@ function App() {
     },
   ];
 
+  const start = (
+    <img alt="logo" src="logo192.png" height="40" className="mr-2"></img>
+  );
   const start = (
     <img alt="logo" src="logo192.png" height="40" className="mr-2"></img>
   );

@@ -42,10 +42,11 @@ const calculateScore = (collection) => {
   }
 };
 
-const CatchIt = {
+exports.CatchIt = {
   name: "catch-it",
   setup: (ctx) => {
     return {
+      readyStatus: Array(ctx.numPlayers).fill(false),
       board: [],
       playerCollections: [],
       passedPlayers: Array(ctx.numPlayers).fill(false),
@@ -68,6 +69,10 @@ const CatchIt = {
       const newPassedPlayers = [...G.passedPlayers];
       newPassedPlayers[playerID] = true;
       return { ...G, passedPlayers: newPassedPlayers };
+    },
+
+    toggleReady: ({ G, ctx }, playerID) => {
+      G.readyStatus[playerID] = !G.readyStatus[playerID];
     },
   },
 
@@ -106,8 +111,22 @@ const CatchIt = {
   },
 
   phases: {
-    realtimePhase: {
+    waiting: {
       start: true,
+      next: "realtimePhase",
+
+      endIf: ({ G, ctx }) => {
+        if (!G.readyStatus) return false;
+
+        if (G.readyStatus.length === 0) return false;
+
+        if (G.readyStatus.length !== ctx.numPlayers) return false;
+
+        return G.readyStatus.every((status) => status === true);
+      },
+    },
+
+    realtimePhase: {
       movesPerTurn: null,
       onBegin: ({ G, ctx, events, random }) => {
         const deck = createDeck();
