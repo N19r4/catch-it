@@ -1,11 +1,13 @@
 import { useState, useEffect } from "react";
 import { ToggleButton } from "primereact/togglebutton";
 import { Dialog } from "primereact/dialog";
-import { Card } from "primereact/card";
 import { ProgressBar } from "primereact/progressbar";
-import { Users } from "./Users";
+import { Button } from "primereact/button";
+import { useNavigate } from "react-router-dom";
 
-const GameOverModal = ({ scores }) => {
+const GameOverModal = ({ scores, ctx }) => {
+  const navigate = useNavigate();
+
   if (!scores) return null;
 
   const maxScore = Math.max(...scores);
@@ -13,21 +15,88 @@ const GameOverModal = ({ scores }) => {
     if (score === maxScore) acc.push(index);
     return acc;
   }, []);
-  const winnerText =
-    winners.length > 1
-      ? `Winners: Players ${winners.join(", ")}`
-      : `Winner: Player ${winners[0]}`;
+
+  const rankings = scores
+    .map((score, index) => ({ playerID: index, score }))
+    .sort((a, b) => b.score - a.score);
 
   return (
     <Dialog
-      header="Game is Over!"
+      header="🎉 Game Over!"
       visible={true}
-      style={{ width: "300px" }}
+      style={{ width: "450px" }}
       closable={false}
       draggable={false}
       modal
     >
-      <p>{winnerText}</p>
+      <div style={{ textAlign: "center" }}>
+        {winners.length > 1 ? (
+          <h2 style={{ color: "#4CAF50", marginBottom: "20px" }}>
+            🏆 Tie! Players {winners.join(", ")} Won!
+          </h2>
+        ) : (
+          <h2 style={{ color: "#4CAF50", marginBottom: "20px" }}>
+            🏆 Player {winners[0]} Wins!
+          </h2>
+        )}
+
+        <div
+          style={{
+            backgroundColor: "#f5f5f5",
+            padding: "20px",
+            borderRadius: "8px",
+            marginBottom: "20px",
+          }}
+        >
+          <h3 style={{ marginBottom: "15px" }}>Final Scores</h3>
+          {rankings.map(({ playerID, score }, index) => (
+            <div
+              key={playerID}
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                padding: "10px",
+                margin: "5px 0",
+                backgroundColor: index === 0 ? "#fff3cd" : "white",
+                borderRadius: "5px",
+                border: winners.includes(playerID)
+                  ? "2px solid #4CAF50"
+                  : "1px solid #ddd",
+              }}
+            >
+              <span style={{ fontWeight: "bold" }}>
+                {index === 0
+                  ? "🥇"
+                  : index === 1
+                    ? "🥈"
+                    : index === 2
+                      ? "🥉"
+                      : ""}{" "}
+                Player {playerID}
+              </span>
+              <span
+                style={{
+                  fontSize: "20px",
+                  fontWeight: "bold",
+                  color: winners.includes(playerID) ? "#4CAF50" : "#333",
+                }}
+              >
+                {score} cards
+              </span>
+            </div>
+          ))}
+        </div>
+
+        <div style={{ display: "flex", gap: "10px", justifyContent: "center" }}>
+          <Button
+            label="Back to Lobby"
+            icon="pi pi-home"
+            onClick={() => navigate("/")}
+            severity="secondary"
+          />
+        </div>
+      </div>
     </Dialog>
   );
 };
@@ -49,7 +118,6 @@ const WaitingRoom = ({ G, ctx, moves, playerID }) => {
         value={percentReady}
         style={{ margin: "10px 0" }}
       ></ProgressBar>
-      {/* <Users /> */}
 
       <ToggleButton
         onChange={(e) => {
@@ -58,7 +126,7 @@ const WaitingRoom = ({ G, ctx, moves, playerID }) => {
         }}
         className="w-9rem"
         onLabel="I am ready"
-        offLabel="I'm not ready"
+        offLabel="Set me ready"
         onIcon="pi pi-check"
         offIcon="pi pi-times"
         checked={checked}
@@ -68,14 +136,14 @@ const WaitingRoom = ({ G, ctx, moves, playerID }) => {
 };
 
 const Countdown = ({ onFinish }) => {
-  const [count, setCount] = useState(3); // Zaczynamy od 3
+  const [count, setCount] = useState(3);
 
   useEffect(() => {
     if (count > 0) {
       const timer = setTimeout(() => setCount(count - 1), 1000);
       return () => clearTimeout(timer);
     } else {
-      onFinish(); // Koniec odliczania
+      onFinish();
     }
   }, [count, onFinish]);
 
@@ -104,9 +172,8 @@ const Countdown = ({ onFinish }) => {
   );
 };
 
-export const Board = ({ G, ctx, moves, playerID, reset }) => {
+export const Board = ({ G, ctx, moves, playerID }) => {
   const [checked, setChecked] = useState(true);
-  const [showGameOver, setShowGameOver] = useState(!!ctx.gameover);
 
   const [showBoard, setShowBoard] = useState(false);
 
@@ -116,13 +183,7 @@ export const Board = ({ G, ctx, moves, playerID, reset }) => {
   const isGamePhase = ctx.phase === "realtimePhase";
   const showCountdown = isGamePhase && !showBoard;
 
-  useEffect(() => {
-    if (ctx.gameover) {
-      setShowGameOver(true);
-    }
-  }, [ctx.gameover]);
-
-  if (!G || !G.board) return <div>Ładowanie gry...</div>;
+  if (!G || !G.board) return <div>Loading...</div>;
 
   const collected = G.playerCollections[playerID] || [];
 
@@ -218,12 +279,12 @@ export const Board = ({ G, ctx, moves, playerID, reset }) => {
               }}
               onLabel="Pass"
               offLabel="You Passed"
-              disabled={!checked}
+              disabled={!checked || G.gameOver}
             />
           </div>
 
-          {showGameOver && ctx.gameover && (
-            <GameOverModal scores={ctx.gameover.scores} />
+          {G.gameOver && G.finalScores && (
+            <GameOverModal scores={G.finalScores} ctx={ctx} />
           )}
         </div>
       )}

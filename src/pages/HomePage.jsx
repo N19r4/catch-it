@@ -15,6 +15,7 @@ import { PasswordModal } from "../components/PasswordModal";
 const HomePage = () => {
   const navigate = useNavigate();
   const toast = useRef(null);
+
   const showToast = (severity, summary, detail, life = 3000) => {
     toast.current.show({ severity, summary, detail, life });
   };
@@ -23,7 +24,6 @@ const HomePage = () => {
   const [numPlayers, setNumPlayers] = useState(2);
   const [isPrivate, setIsPrivate] = useState(false);
   const [playerNameJoin, setPlayerNameJoin] = useState("");
-  const [matchID, setMatchID] = useState("");
   const [enteredMatchID, setEnteredMatchID] = useState("");
   const [password, setPassword] = useState(null);
   const [enteredPassword, setEnteredPassword] = useState("");
@@ -32,10 +32,6 @@ const HomePage = () => {
   const [pendingJoinData, setPendingJoinData] = useState(null);
 
   const handleCreate = async () => {
-    console.log("Nickname:", playerName);
-    console.log("Number of players:", numPlayers);
-    console.log("isPrivate: ", isPrivate);
-    console.log("password: ", password);
     try {
       const result = await createGameMatch({
         playerName,
@@ -44,9 +40,7 @@ const HomePage = () => {
         password,
       });
 
-      console.log("Match created:", result);
       const matchID = result.matchID;
-      console.log("Created match ID:", matchID);
       navigate("/lobby", { state: { matchID, playerName } });
     } catch (err) {
       console.error(err.message);
@@ -54,13 +48,6 @@ const HomePage = () => {
   };
 
   const handleJoin = async ({ matchID, playerName, password }) => {
-    console.log("%c>>> handleJoin CALLED WITH:", "color: cyan");
-    console.log("matchID:", matchID);
-    console.log("playerName:", playerName);
-    console.log("password:", password);
-    console.log("Nickname:", playerName);
-    console.log("Entered match ID:", matchID);
-
     try {
       const matchDetails = await getMatchDetails(matchID);
 
@@ -103,7 +90,6 @@ const HomePage = () => {
         return false;
       }
 
-      console.log("Joined match successfully!");
       navigate("/lobby", { state: { matchID, playerName } });
     } catch (err) {
       console.error(err.message);
@@ -112,10 +98,9 @@ const HomePage = () => {
 
   const onEnterPasswordModalSubmit = async (passwd) => {
     if (!pendingJoinData) return;
-    console.log("onEnterPasswordModalSubmit: pending dats:", pendingJoinData);
 
     const success = await handleJoin({
-      //nie wiem czy tu matchID czy matchId...
+      // matchID or matchId?
       matchID: pendingJoinData.matchID,
       playerName: pendingJoinData.playerName,
       password: passwd,
@@ -151,7 +136,6 @@ const HomePage = () => {
       );
       return;
     } else {
-      console.log("Password: ", passwd);
       setPassword(passwd);
       setShowSetPasswordModal(false);
     }
@@ -179,7 +163,7 @@ const HomePage = () => {
         backgroundRepeat: "no-repeat",
       }}
     >
-      <Toast ref={toast} position="top-right" />
+      <Toast ref={toast} />
 
       <CreateGame
         playerName={playerName}

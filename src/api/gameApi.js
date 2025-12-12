@@ -49,13 +49,6 @@ export async function createGameMatch({
     });
   }
 
-  console.log("[createGameMatch] Sending payload:", {
-    playerName,
-    numPlayers,
-    isPrivate,
-    password,
-  });
-
   try {
     const response = await request("/matches/create", "POST", {
       playerName,
@@ -63,10 +56,8 @@ export async function createGameMatch({
       isPrivate,
       password,
     });
-    console.log("[createGameMatch] Received response:", response);
     return response;
   } catch (err) {
-    console.error("[createGameMatch] ERROR:", err);
     throw err;
   }
 }
@@ -115,7 +106,6 @@ export function joinGameMatch({ matchID, playerName, password }) {
     }
 
     if (matchID === "PRIVATE" && password !== "1234") {
-      console.log("Wrong password");
       return mockResponse({ success: false, error: "WRONG_PASSWORD" });
     }
 
@@ -156,8 +146,6 @@ export function startGameMatch({ matchID, initiator }) {
       started: true,
     });
   }
-  console.log("startGameMatch called with initiator: ", initiator);
-  console.log(`/matches/${matchID}/start: `);
   return request(`/matches/${matchID}/start`, "POST", {
     initiator,
   });

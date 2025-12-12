@@ -1,9 +1,10 @@
 from fastapi import APIRouter, HTTPException, Query as FastQuery
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from google.cloud.firestore_v1 import Query
 
 from app.services.firebase_service import db
+from app.services.boardgameio_service import create_boardgameio_match, join_boardgameio_match
 from security.passwords import hash_password, verify_password
 from app.models.match_model import (
     Match,
@@ -40,6 +41,12 @@ async def create_match(payload: MatchCreateRequest):
         createdAt=datetime.utcnow(),
         updatedAt=datetime.utcnow(),
     )
+
+    try:
+        await create_boardgameio_match(payload.numPlayers, match.id)
+        await join_boardgameio_match(match.id, payload.playerName, "0")
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to initialize game server: {str(e)}")
 
     doc_ref = collection.document(match.id)
     doc_ref.set(match.dict())
@@ -103,6 +110,14 @@ async def join_match(payload: MatchJoinRequest):
     # dodajemy gracza jeśli go nie ma
     if payload.playerName not in players:
         players.append(payload.playerName)
+        player_id = str(len(players) - 1)  # playerID is their index
+        
+        # Join the player on boardgame.io server
+        try:
+            await join_boardgameio_match(payload.matchID, payload.playerName, player_id)
+        except Exception as e:
+            raise HTTPException(status_code=500, detail=f"Failed to join game server: {str(e)}")
+        
         doc_ref.update(
             {
                 "players": players,

@@ -29,7 +29,10 @@ const LobbyPage = () => {
         setOwner(data.owner);
         setAllPlayersJoined(data.allPlayersJoined);
 
-        if (data.allPlayersJoined && !prevAllJoined.current) navigate("/game");
+        if (data.allPlayersJoined && !prevAllJoined.current) {
+          const playerID = data.players.indexOf(playerName);
+          navigate("/game", { state: { matchID, playerName, playerID } });
+        }
       } catch (err) {
         console.error("Status error:", err);
       }
@@ -50,7 +53,9 @@ const LobbyPage = () => {
         initiator: owner,
       });
 
-      navigate("/game", { state: { matchID, playerName } });
+      const playerID = players.indexOf(playerName);
+
+      navigate("/game", { state: { matchID, playerName, playerID } });
     } catch (err) {
       console.error(err.message);
     }

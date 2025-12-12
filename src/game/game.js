@@ -40,9 +40,38 @@ const calculateScore = (collection) => {
     if (differsByOneFeature(cardA, cardB)) currentChainLength++;
     else return currentChainLength;
   }
+
+  return currentChainLength; // Return final chain length
 };
 
-exports.CatchIt = {
+const checkGameEnd = (G, ctx) => {
+  const boardEmpty = G.board && G.board.every((card) => card === null);
+  const allPassed =
+    G.passedPlayers && G.passedPlayers.every((passed) => passed);
+
+  if (boardEmpty || allPassed) {
+    const finalScores = [];
+    for (let i = 0; i < ctx.numPlayers; i++) {
+      const collection = G.playerCollections[i] || [];
+      finalScores[i] = calculateScore(collection);
+    }
+
+    let winnerID = 0;
+    let maxScore = 0;
+    for (let i = 0; i < finalScores.length; i++) {
+      if (finalScores[i] > maxScore) {
+        maxScore = finalScores[i];
+        winnerID = i;
+      }
+    }
+
+    G.gameOver = true;
+    G.finalScores = finalScores;
+    G.winner = winnerID;
+  }
+};
+
+const CatchIt = {
   name: "catch-it",
   setup: (ctx) => {
     return {
@@ -50,11 +79,16 @@ exports.CatchIt = {
       board: [],
       playerCollections: [],
       passedPlayers: Array(ctx.numPlayers).fill(false),
+      gameOver: false,
+      finalScores: null,
+      winner: null,
     };
   },
 
   moves: {
     takeCard({ G, ctx }, cardId, playerID) {
+      if (G.gameOver) return;
+
       const indexOnBoard = G.board.findIndex(
         (card) => card != null && card.id === cardId
       );
@@ -62,48 +96,24 @@ exports.CatchIt = {
         const takenCard = G.board[indexOnBoard];
         G.board[indexOnBoard] = null;
         G.playerCollections[playerID].push(takenCard);
+
+        checkGameEnd(G, ctx);
       }
     },
 
     pass({ G, ctx }, playerID) {
+      if (G.gameOver) return;
+
       const newPassedPlayers = [...G.passedPlayers];
       newPassedPlayers[playerID] = true;
-      return { ...G, passedPlayers: newPassedPlayers };
+      G.passedPlayers = newPassedPlayers;
+
+      checkGameEnd(G, ctx);
     },
 
     toggleReady: ({ G, ctx }, playerID) => {
       G.readyStatus[playerID] = !G.readyStatus[playerID];
     },
-  },
-
-  endIf: ({ G, ctx }) => {
-    if (
-      (G.board && G.board.every((card) => card === null)) ||
-      (G.passedPlayers && G.passedPlayers.every((passed) => passed))
-    ) {
-      const finalScores = [];
-      for (let i = 0; i < ctx.numPlayers; i++) {
-        const collection = G.playerCollections[i];
-        if (!collection) return;
-
-        finalScores[i] = calculateScore(collection);
-      }
-
-      let winnerID = 0;
-      let maxScore = 0;
-      for (let i = 0; i < finalScores.length; i++) {
-        if (finalScores[i] > maxScore) {
-          maxScore = finalScores[i];
-          winnerID = i;
-        }
-      }
-
-      console.log("Game Over! Final Scores:", finalScores, "Winner:", winnerID);
-      return {
-        winner: winnerID,
-        scores: finalScores,
-      };
-    }
   },
 
   turn: {
