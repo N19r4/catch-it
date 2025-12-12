@@ -86,3 +86,15 @@ This section has moved here: [https://facebook.github.io/create-react-app/docs/d
 ### `npm/yarn run build` fails to minify
 
 This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+
+---
+
+### Useful links
+
+Frontend: https://catch-it-f025f.web.app
+
+Backend: https://https://catchit-backend-517247682734.europe-central2.run.app
+
+Server: https://catchit-server-517247682734.europe-central2.run.app
+
+Swagger: https://catchit-backend-517247682734.europe-central2.run.app/docs

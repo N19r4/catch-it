@@ -1,16 +1,29 @@
 const { Server } = require('boardgame.io/server');
-const { CatchIt } = require('../src/game/game.js');
+const { CatchIt } = require('./game/game.js');
 const cors = require('@koa/cors');
 
-const server = Server({ games: [CatchIt], origins: ['http://localhost:3000'] });
 
-server.app.use(cors(
-  {
-    origin: "http://localhost:3000",
-    credentials: true
-  }
-));
+const PORT = process.env.PORT || 8080;
+console.log('Process env PORT:', process.env.PORT);
+console.log('Starting server...');
+const allowedOrigins = [
+    'http://localhost:3000',
+    'https://catch-it-f025f.web.app',
+    'https://catchit-backend-517247682734.europe-central2.run.app',
+];
 
-server.run(8000, () => {
-  console.log('--- Serwer testowy działa na porcie 8000 ---');
+const server = Server({
+    games: [CatchIt],
+    origins: allowedOrigins,
+});
+
+server.app.use(
+    cors({
+        origin: allowedOrigins,
+        credentials: true,
+    })
+);
+
+server.run(PORT, '0.0.0.0', () => {
+    console.log(`--- Serwer działa na porcie ${PORT} ---`);
 });
