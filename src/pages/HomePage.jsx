@@ -23,9 +23,9 @@ const HomePage = () => {
   const [numPlayers, setNumPlayers] = useState(2);
   const [isPrivate, setIsPrivate] = useState(false);
   const [playerNameJoin, setPlayerNameJoin] = useState("");
-  const [matchId, setMatchId] = useState("");
-  const [enteredMatchId, setEnteredMatchId] = useState("");
-  const [password, setPassword] = useState("");
+  const [matchID, setMatchID] = useState("");
+  const [enteredMatchID, setEnteredMatchID] = useState("");
+  const [password, setPassword] = useState(null);
   const [enteredPassword, setEnteredPassword] = useState("");
   const [showSetPasswordModal, setShowSetPasswordModal] = useState(false);
   const [showEnterPasswordModal, setShowEnterPasswordModal] = useState(false);
@@ -45,24 +45,24 @@ const HomePage = () => {
       });
 
       console.log("Match created:", result);
-      const matchId = result.matchID;
-      console.log("Created match ID:", matchId);
-      navigate("/lobby", { state: { matchId, playerName } });
+      const matchID = result.matchID;
+      console.log("Created match ID:", matchID);
+      navigate("/lobby", { state: { matchID, playerName } });
     } catch (err) {
       console.error(err.message);
     }
   };
 
-  const handleJoin = async ({ matchId, playerName, password }) => {
+  const handleJoin = async ({ matchID, playerName, password }) => {
     console.log("%c>>> handleJoin CALLED WITH:", "color: cyan");
-    console.log("matchId:", matchId);
+    console.log("matchID:", matchID);
     console.log("playerName:", playerName);
     console.log("password:", password);
     console.log("Nickname:", playerName);
-    console.log("Entered match ID:", matchId);
+    console.log("Entered match ID:", matchID);
 
     try {
-      const matchDetails = await getMatchDetails(matchId);
+      const matchDetails = await getMatchDetails(matchID);
 
       if (!matchDetails.exists) {
         showToast("error", "No match found", "No match found with this ID!");
@@ -70,13 +70,13 @@ const HomePage = () => {
       }
 
       if (matchDetails.isPrivate && !password) {
-        setPendingJoinData({ matchId, playerName });
+        setPendingJoinData({ matchID, playerName });
         setShowEnterPasswordModal(true);
         return false;
       }
 
       const result = await joinGameMatch({
-        matchId,
+        matchID,
         playerName,
         password,
       });
@@ -104,7 +104,7 @@ const HomePage = () => {
       }
 
       console.log("Joined match successfully!");
-      navigate("/lobby", { state: { matchId, playerName } });
+      navigate("/lobby", { state: { matchID, playerName } });
     } catch (err) {
       console.error(err.message);
     }
@@ -115,7 +115,8 @@ const HomePage = () => {
     console.log("onEnterPasswordModalSubmit: pending dats:", pendingJoinData);
 
     const success = await handleJoin({
-      matchId: pendingJoinData.matchId,
+      //nie wiem czy tu matchID czy matchId...
+      matchID: pendingJoinData.matchID,
       playerName: pendingJoinData.playerName,
       password: passwd,
     });
@@ -125,15 +126,15 @@ const HomePage = () => {
     if (success) {
       setShowEnterPasswordModal(false);
       setPendingJoinData(null);
-      setEnteredPassword("");
-      setEnteredMatchId("");
+      setEnteredPassword(null);
+      setEnteredMatchID("");
     }
   };
 
   const onEnterPasswordModalHide = () => {
     setShowEnterPasswordModal(false);
-    setEnteredPassword("");
-    setEnteredMatchId("");
+    setEnteredPassword(null);
+    setEnteredMatchID("");
   };
 
   const onSetPasswordModalHide = () => {
@@ -160,7 +161,7 @@ const HomePage = () => {
     if (isPrivate) {
       setShowSetPasswordModal(true);
     } else {
-      setPassword("");
+      setPassword(null);
     }
   }, [isPrivate]);
 
@@ -193,8 +194,8 @@ const HomePage = () => {
       <JoinGame
         playerName={playerNameJoin}
         setPlayerName={setPlayerNameJoin}
-        matchId={enteredMatchId}
-        setMatchId={setEnteredMatchId}
+        matchID={enteredMatchID}
+        setMatchID={setEnteredMatchID}
         handleJoin={handleJoin}
       />
 

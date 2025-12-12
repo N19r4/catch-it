@@ -42,7 +42,7 @@ export async function createGameMatch({
 }) {
   if (MOCK) {
     return mockResponse({
-      matchId: "ABC123",
+      matchID: "ABC123",
       owner: playerName,
       numPlayers,
       isPrivate,
@@ -72,13 +72,13 @@ export async function createGameMatch({
 }
 
 // GET match info
-export function getMatchDetails(matchId) {
+export function getMatchDetails(matchID) {
   if (MOCK) {
-    if (matchId === "NOTFOUND") {
+    if (matchID === "NOTFOUND") {
       return mockResponse({ exists: false });
     }
 
-    if (matchId === "PUBLIC") {
+    if (matchID === "PUBLIC") {
       return mockResponse({
         exists: true,
         isPrivate: false,
@@ -87,7 +87,7 @@ export function getMatchDetails(matchId) {
       });
     }
 
-    if (matchId === "PRIVATE") {
+    if (matchID === "PRIVATE") {
       return mockResponse({
         exists: true,
         isPrivate: true,
@@ -104,17 +104,17 @@ export function getMatchDetails(matchId) {
       currentPlayers: 1,
     });
   }
-  return request(`/matches/${matchId}`, "GET");
+  return request(`/matches/${matchID}`, "GET");
 }
 
 // POST join match
-export function joinGameMatch({ matchId, playerName, password }) {
+export function joinGameMatch({ matchID, playerName, password }) {
   if (MOCK) {
-    if (matchId === "FULL") {
+    if (matchID === "FULL") {
       return mockResponse({ success: false, error: "MATCH_FULL" });
     }
 
-    if (matchId === "PRIVATE" && password !== "1234") {
+    if (matchID === "PRIVATE" && password !== "1234") {
       console.log("Wrong password");
       return mockResponse({ success: false, error: "WRONG_PASSWORD" });
     }
@@ -122,41 +122,43 @@ export function joinGameMatch({ matchId, playerName, password }) {
     // default
     return mockResponse({
       success: true,
-      matchId: "ABC123",
+      matchID: "ABC123",
       playerName,
       players: [playerName, "Kasia"],
       numPlayers: 4,
     });
   }
   return request(`/matches/join`, "POST", {
-    matchId,
+    matchID,
     playerName,
     password,
   });
 }
 
 // GET match status
-export function getMatchStatus(matchId) {
+export function getMatchStatus(matchID) {
   if (MOCK) {
     return mockResponse({
-      matchId: "ABC123",
+      matchID: "ABC123",
       owner: "Ola",
       players: ["Ola", "Kasia"],
       numPlayers: 2,
       allPlayersJoined: true,
     });
   }
-  return request(`/matches/${matchId}/status`, "GET");
+  return request(`/matches/${matchID}/status`, "GET");
 }
 
 // POST start match
-export function startGameMatch({ matchId, initiator }) {
+export function startGameMatch({ matchID, initiator }) {
   if (MOCK) {
     return mockResponse({
       started: true,
     });
   }
-  return request(`/matches/${matchId}/start`, "POST", {
+  console.log("startGameMatch called with initiator: ", initiator);
+  console.log(`/matches/${matchID}/start: `);
+  return request(`/matches/${matchID}/start`, "POST", {
     initiator,
   });
 }

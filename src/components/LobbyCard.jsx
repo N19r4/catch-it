@@ -5,7 +5,7 @@ import { Badge } from "primereact/badge";
 
 export const LobbyCard = ({
   playerName,
-  matchId,
+  matchID,
   numPlayers,
   owner,
   players,

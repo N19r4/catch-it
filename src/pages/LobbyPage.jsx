@@ -7,11 +7,11 @@ import { useNavigate, useLocation } from "react-router-dom";
 import { LobbyCard } from "../components/LobbyCard";
 
 const LobbyPage = () => {
-  const { matchId, playerName } = useLocation().state || {};
+  const { matchID, playerName } = useLocation().state || {};
   console.log("LobbyPage player:", playerName);
-  console.log("LobbyPage match:", matchId);
+  console.log("LobbyPage match:", matchID);
   const navigate = useNavigate();
-  if (!playerName || !matchId) {
+  if (!playerName || !matchID) {
     navigate("/");
   }
   const toast = useRef(null);
@@ -24,7 +24,7 @@ const LobbyPage = () => {
   useEffect(() => {
     const fetchStatus = async () => {
       try {
-        const data = await getMatchStatus(matchId);
+        const data = await getMatchStatus(matchID);
         console.log("STATUS:", data);
 
         setPlayers(data.players);
@@ -53,16 +53,17 @@ const LobbyPage = () => {
     const interval = setInterval(fetchStatus, 2000);
     prevAllJoined.current = allPlayersJoined;
     return () => clearInterval(interval);
-  }, [matchId]);
+  }, [matchID]);
 
   const handleStart = async () => {
     try {
       const result = await startGameMatch({
+        matchID: matchID,
         initiator: owner,
       });
 
       console.log("Game started:", result);
-      navigate("/game", { state: { matchId, playerName } });
+      navigate("/game", { state: { matchID, playerName } });
     } catch (err) {
       console.error(err.message);
     }
@@ -86,7 +87,7 @@ const LobbyPage = () => {
         playerName={playerName}
         numPlayers={numPlayers}
         handleStart={handleStart}
-        matchId={matchId}
+        matchID={matchID}
         owner={owner}
         players={players}
         allPlayersJoined={allPlayersJoined}

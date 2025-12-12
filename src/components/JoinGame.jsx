@@ -5,8 +5,8 @@ import { Card } from "primereact/card";
 export const JoinGame = ({
   playerName,
   setPlayerName,
-  matchId,
-  setMatchId,
+  matchID,
+  setMatchID,
   handleJoin,
 }) => {
   //console.log("JoinGame props:", { playerName, matchId });
@@ -41,8 +41,8 @@ export const JoinGame = ({
         />
         <br />
         <InputText
-          value={matchId}
-          onChange={(e) => setMatchId(e.target.value)}
+          value={matchID}
+          onChange={(e) => setMatchID(e.target.value)}
           placeholder="Enter Room ID"
           className="p-inputtext-lg"
           style={{
@@ -62,12 +62,12 @@ export const JoinGame = ({
           icon="pi pi-play"
           onClick={() =>
             handleJoin({
-              matchId,
+              matchID,
               playerName,
-              password: null, 
+              password: null,
             })
           }
-          disabled={!playerName.trim() || !matchId.trim()}
+          disabled={!playerName.trim() || !matchID.trim()}
         />
       </div>
     </Card>
