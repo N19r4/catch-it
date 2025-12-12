@@ -1,5 +1,6 @@
-const API_URL =
-  "https://catchit-backend-517247682734.europe-central2.run.app/games/catch-it";
+// const API_URL =
+//   "https://catchit-backend-517247682734.europe-central2.run.app/games/catch-it";
+const API_URL = "http://localhost:8080/games/catch-it";
 const MOCK = false;
 
 // Mock helper

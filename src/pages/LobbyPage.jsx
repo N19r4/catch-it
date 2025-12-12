@@ -7,7 +7,7 @@ import "../styles/HomePage.css";
 import bgImage from "../assets/solen-feyissa-PLqBToEPiqs-unsplash.jpg";
 
 const LobbyPage = () => {
-  const { matchID, playerName } = useLocation().state || {};
+  const { matchID, playerName, credentials } = useLocation().state || {};
   const navigate = useNavigate();
 
   if (!playerName || !matchID) navigate("/");
@@ -31,7 +31,15 @@ const LobbyPage = () => {
 
         if (data.allPlayersJoined && !prevAllJoined.current) {
           const playerID = data.players.indexOf(playerName);
-          navigate("/game", { state: { matchID, playerName, playerID } });
+          navigate("/game", {
+            state: {
+              matchID,
+              playerName,
+              playerID,
+              numPlayers: data.numPlayers,
+              credentials,
+            },
+          });
         }
       } catch (err) {
         console.error("Status error:", err);
@@ -55,7 +63,9 @@ const LobbyPage = () => {
 
       const playerID = players.indexOf(playerName);
 
-      navigate("/game", { state: { matchID, playerName, playerID } });
+      navigate("/game", {
+        state: { matchID, playerName, playerID, numPlayers },
+      });
     } catch (err) {
       console.error(err.message);
     }

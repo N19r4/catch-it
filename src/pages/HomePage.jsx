@@ -41,7 +41,9 @@ const HomePage = () => {
       });
 
       const matchID = result.matchID;
-      navigate("/lobby", { state: { matchID, playerName } });
+      const credentials = result.playerCredentials;
+
+      navigate("/lobby", { state: { matchID, playerName, credentials } });
     } catch (err) {
       console.error(err.message);
     }
@@ -90,7 +92,8 @@ const HomePage = () => {
         return false;
       }
 
-      navigate("/lobby", { state: { matchID, playerName } });
+      const credentials = result.playerCredentials;
+      navigate("/lobby", { state: { matchID, playerName, credentials } });
     } catch (err) {
       console.error(err.message);
     }

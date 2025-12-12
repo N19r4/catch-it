@@ -45,3 +45,6 @@ venv/
 # --- Visual Studio Code ---
 .vscode/
 .vs/
+
+# --- python ---
+__pycache__/

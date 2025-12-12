@@ -117,6 +117,7 @@ const WaitingRoom = ({ G, ctx, moves, playerID }) => {
       <ProgressBar
         value={percentReady}
         style={{ margin: "10px 0" }}
+        showValue={false}
       ></ProgressBar>
 
       <ToggleButton
@@ -179,11 +180,19 @@ export const Board = ({ G, ctx, moves, playerID }) => {
 
   const props = { ctx, G, moves, playerID };
 
-  const isWaitingPhase = ctx.phase === "waiting";
-  const isGamePhase = ctx.phase === "realtimePhase";
+  const isWaitingPhase = ctx?.phase === "waiting";
+  const isGamePhase = ctx?.phase === "realtimePhase";
   const showCountdown = isGamePhase && !showBoard;
 
-  if (!G || !G.board) return <div>Loading...</div>;
+  if (!G || !ctx) {
+    console.warn("Board: G or ctx is undefined!");
+    return <div>Loading game state...</div>;
+  }
+
+  if (!G.board && ctx.phase !== "waiting") {
+    console.warn("Board: No board data but not in waiting phase!");
+    return <div>Initializing board...</div>;
+  }
 
   const collected = G.playerCollections[playerID] || [];
 

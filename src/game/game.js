@@ -73,6 +73,9 @@ const checkGameEnd = (G, ctx) => {
 
 const CatchIt = {
   name: "catch-it",
+  minPlayers: 2,
+  maxPlayers: 10,
+
   setup: (ctx) => {
     return {
       readyStatus: Array(ctx.numPlayers).fill(false),

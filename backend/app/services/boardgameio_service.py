@@ -5,11 +5,9 @@ import httpx
 import os
 from typing import Optional
 
-# Set to False when hosted backend can't reach local boardgame.io server
-ENABLE_BOARDGAMEIO_INTEGRATION = os.getenv("ENABLE_BOARDGAMEIO", "false").lower() == "true"
+ENABLE_BOARDGAMEIO_INTEGRATION = os.getenv("ENABLE_BOARDGAMEIO", "true").lower() == "true"
 BOARDGAMEIO_SERVER = os.getenv("BOARDGAMEIO_SERVER_URL", "http://localhost:8000")
 GAME_NAME = "catch-it"
-
 
 async def create_boardgameio_match(num_players: int, match_id: Optional[str] = None) -> dict:
     """
@@ -39,7 +37,9 @@ async def create_boardgameio_match(num_players: int, match_id: Optional[str] = N
         async with httpx.AsyncClient() as client:
             response = await client.post(url, json=payload)
             response.raise_for_status()
-            return response.json()
+            result = response.json()
+            print(f"Match created successfully: {result}")
+            return result
     except httpx.HTTPError as e:
         print(f"Error creating boardgame.io match: {e}")
         raise Exception(f"Failed to create match on boardgame.io server: {e}")
@@ -72,9 +72,11 @@ async def join_boardgameio_match(match_id: str, player_name: str, player_id: str
         async with httpx.AsyncClient() as client:
             response = await client.post(url, json=payload)
             response.raise_for_status()
-            return response.json()
+            result = response.json()
+            print(f"Player joined successfully: {result}")
+            return result
     except httpx.HTTPError as e:
-        print(f"Error joining boardgame.io match: {e}")
+        print(f"ERROR joining boardgame.io match: {e}")
         raise Exception(f"Failed to join match on boardgame.io server: {e}")
 
 

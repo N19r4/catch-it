@@ -14,14 +14,16 @@ const CatchItClient = Client({
   game: CatchIt,
   board: Board,
   multiplayer: SocketIO({ server: "http://localhost:8000" }),
+  debug: true,
 });
 
 function GamePage() {
   const location = useLocation();
   const navigate = useNavigate();
-  const { matchID, playerName, playerID } = location.state || {};
+  const { matchID, playerName, playerID, numPlayers, credentials } =
+    location.state || {};
 
-  if (!matchID || !playerName || playerID === undefined) {
+  if (!matchID || !playerName || playerID === undefined || !numPlayers) {
     navigate("/");
     return null;
   }
@@ -30,7 +32,14 @@ function GamePage() {
     <div className="GamePage">
       <PrimeReactProvider>
         <div style={{ textAlign: "center", padding: "30px" }}>
-          <CatchItClient matchID={matchID} playerID={String(playerID)} />
+          <h3>Connecting to match {matchID}...</h3>
+          <p>Player ID: {playerID}</p>
+          <CatchItClient
+            matchID={matchID}
+            playerID={String(playerID)}
+            numPlayers={numPlayers}
+            credentials={credentials}
+          />
         </div>
       </PrimeReactProvider>
     </div>

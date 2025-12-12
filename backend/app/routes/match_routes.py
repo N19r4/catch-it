@@ -5,7 +5,7 @@ from google.cloud.firestore_v1 import Query
 
 from app.services.firebase_service import db
 from app.services.boardgameio_service import create_boardgameio_match, join_boardgameio_match
-from security.passwords import hash_password, verify_password
+from app.security.passwords import hash_password, verify_password
 from app.models.match_model import (
     Match,
     MatchCreateRequest,
@@ -41,12 +41,22 @@ async def create_match(payload: MatchCreateRequest):
         createdAt=datetime.utcnow(),
         updatedAt=datetime.utcnow(),
     )
-
+    
+    boardgameio_match_id = None
+    player_credentials = None
     try:
-        await create_boardgameio_match(payload.numPlayers, match.id)
-        await join_boardgameio_match(match.id, payload.playerName, "0")
+        # Don't pass custom matchID - let boardgame.io generate its own
+        result = await create_boardgameio_match(payload.numPlayers, None)
+        boardgameio_match_id = result.get("matchID")
+        
+        join_result = await join_boardgameio_match(boardgameio_match_id, payload.playerName, "0")
+        player_credentials = join_result.get("playerCredentials")
+        
+        # Use boardgame.io's matchID as our matchID
+        match.id = boardgameio_match_id
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to initialize game server: {str(e)}")
+        print(f"!!! Warning: Boardgame.io integration failed: {str(e)}")
+        print("!!! Match created in Firebase, client will connect directly to boardgame.io server")
 
     doc_ref = collection.document(match.id)
     doc_ref.set(match.dict())
@@ -56,6 +66,7 @@ async def create_match(payload: MatchCreateRequest):
         "owner": match.host,
         "numPlayers": match.maxPlayers,
         "isPrivate": match.isPrivate,
+        "playerCredentials": player_credentials,
     }
 
 
@@ -108,15 +119,18 @@ async def join_match(payload: MatchJoinRequest):
         raise HTTPException(status_code=409, detail="MATCH_FULL")
 
     # dodajemy gracza jeśli go nie ma
+    player_credentials = None
     if payload.playerName not in players:
         players.append(payload.playerName)
         player_id = str(len(players) - 1)  # playerID is their index
         
         # Join the player on boardgame.io server
         try:
-            await join_boardgameio_match(payload.matchID, payload.playerName, player_id)
+            join_result = await join_boardgameio_match(payload.matchID, payload.playerName, player_id)
+            player_credentials = join_result.get("playerCredentials")
         except Exception as e:
-            raise HTTPException(status_code=500, detail=f"Failed to join game server: {str(e)}")
+            # Log error but don't fail - client can still connect directly
+            print(f"Warning: Boardgame.io join failed: {str(e)}")
         
         doc_ref.update(
             {
@@ -132,6 +146,7 @@ async def join_match(payload: MatchJoinRequest):
         "playerName": payload.playerName,
         "players": players,
         "numPlayers": max_players,
+        "playerCredentials": player_credentials,  # Return credentials to frontend
     }
 
 
