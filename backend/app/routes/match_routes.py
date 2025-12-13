@@ -1,5 +1,5 @@
 from fastapi import APIRouter, HTTPException, Query as FastQuery
-from datetime import datetime, timedelta, UTC
+from datetime import datetime, timedelta, timezone
 
 from google.cloud.firestore_v1 import Query
 
@@ -39,8 +39,8 @@ async def create_match(payload: MatchCreateRequest):
         isPrivate=payload.isPrivate,
         passwordHash=password_hash,  # ZAMIENNIK dla plain password
         status="Waiting",
-        createdAt=datetime.now(UTC),
-        updatedAt=datetime.now(UTC),
+        createdAt=datetime.now(timezone.utc),
+        updatedAt=datetime.now(timezone.utc),
     )
     
     boardgameio_match_id = None
@@ -176,7 +176,7 @@ async def join_match(payload: MatchJoinRequest):
         doc_ref.update(
             {
                 "players": players,
-                "updatedAt": datetime.now(UTC),
+                "updatedAt": datetime.now(timezone.utc),
             }
         )
         data["players"] = players

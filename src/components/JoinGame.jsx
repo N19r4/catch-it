@@ -8,6 +8,7 @@ export const JoinGame = ({
   matchID,
   setMatchID,
   handleJoin,
+  handleRandomJoin
 }) => {
   return (
     <Card
@@ -65,6 +66,20 @@ export const JoinGame = ({
             })
           }
           disabled={!playerName.trim() || !matchID.trim()}
+        />
+
+        <Button
+          style={{ marginTop: "20px", fontSize: "20px" }}
+          label="Random Game"
+          icon="pi pi-arrow-right"
+          iconPos="right"
+          onClick={() =>
+            handleRandomJoin({
+              playerName,
+              password: null,
+            })
+          }
+          disabled={!playerName.trim()}
         />
       </div>
     </Card>

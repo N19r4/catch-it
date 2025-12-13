@@ -99,6 +99,38 @@ export function getMatchDetails(matchID) {
   return request(`/matches/${matchID}`, "GET");
 }
 
+/* // GET list of matches
+export function getAllMatches() {
+  console.log("Jestem w getAllMatches");
+  const result = request(`/api/lobbies`, "GET");
+  console.log("Result to: ", result);
+  return result;
+} */
+
+export async function getAllMatches() {
+  console.log("Jestem w getAllMatches");
+
+  // nadpisujemy endpoint tylko dla tego requestu
+  const endpoint = "http://localhost:8080/api/lobbies";
+
+  const result = await fetch(endpoint, {
+    method: "GET",
+    headers: {
+      "Content-Type": "application/json",
+    },
+  });
+
+  // rozpakowujemy JSON raz
+  const data = await result.json().catch(() => ({}));
+
+  if (!result.ok) {
+    throw new Error(data.message || "API request failed");
+  }
+
+  console.log("Result to:", data);
+  return data;
+}
+
 // POST join match
 export function joinGameMatch({ matchID, playerName, password }) {
   if (MOCK) {
