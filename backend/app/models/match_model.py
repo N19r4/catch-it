@@ -48,3 +48,7 @@ class MatchJoinRequest(BaseModel):
 
 class MatchStartRequest(BaseModel):
     initiator: str
+
+class MatchLeaveRequest(BaseModel):
+    matchID: str
+    playerName: str

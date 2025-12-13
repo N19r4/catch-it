@@ -1,5 +1,5 @@
 from fastapi import APIRouter, HTTPException, Query as FastQuery
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, UTC
 
 from google.cloud.firestore_v1 import Query
 
@@ -11,6 +11,7 @@ from app.models.match_model import (
     MatchCreateRequest,
     MatchJoinRequest,
     MatchStartRequest,
+    MatchLeaveRequest
 )
 
 router = APIRouter(prefix="/games/catch-it/matches", tags=["matches"])
@@ -38,8 +39,8 @@ async def create_match(payload: MatchCreateRequest):
         isPrivate=payload.isPrivate,
         passwordHash=password_hash,  # ZAMIENNIK dla plain password
         status="Waiting",
-        createdAt=datetime.utcnow(),
-        updatedAt=datetime.utcnow(),
+        createdAt=datetime.now(UTC),
+        updatedAt=datetime.now(UTC),
     )
     
     boardgameio_match_id = None
@@ -69,6 +70,46 @@ async def create_match(payload: MatchCreateRequest):
         "playerCredentials": player_credentials,
     }
 
+@router.get("/public")
+async def list_public_matches(
+    page: int = FastQuery(1, ge=1),
+    pageSize: int = FastQuery(10, ge=1, le=50),
+):
+    """
+    Lista publicznych meczy z paginacją.
+    page – numer strony (od 1)
+    pageSize – liczba wyników na stronę
+    """
+
+    try:
+        offset = (page - 1) * pageSize
+
+        query = (
+            collection.where("isPrivate", "==", False)
+            .order_by("createdAt", direction=Query.DESCENDING)  # <-- DZIAŁA
+            .offset(offset)
+            .limit(pageSize)
+        )
+
+        docs = query.stream()
+        items: list[Match] = []
+
+        for doc in docs:
+            data = doc.to_dict()
+            data["id"] = data.get("id") or doc.id
+            items.append(Match(**data))
+
+        has_more = len(items) == pageSize
+
+        return {
+            "page": page,
+            "pageSize": pageSize,
+            "hasMore": has_more,
+            "items": items,
+        }
+
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
 
 @router.get("/{matchID}")
 async def get_match(matchID: str):
@@ -123,7 +164,7 @@ async def join_match(payload: MatchJoinRequest):
     if payload.playerName not in players:
         players.append(payload.playerName)
         player_id = str(len(players) - 1)  # playerID is their index
-        
+
         # Join the player on boardgame.io server
         try:
             join_result = await join_boardgameio_match(payload.matchID, payload.playerName, player_id)
@@ -135,7 +176,7 @@ async def join_match(payload: MatchJoinRequest):
         doc_ref.update(
             {
                 "players": players,
-                "updatedAt": datetime.utcnow(),
+                "updatedAt": datetime.now(UTC),
             }
         )
         data["players"] = players
@@ -188,53 +229,11 @@ async def start_match(matchID: str, payload: MatchStartRequest):
     doc_ref.update(
         {
             "status": "Started",
-            "updatedAt": datetime.utcnow(),
+            "updatedAt": datetime.now(UTC),
         }
     )
 
     return {"started": True}
-
-
-@router.get("/public")
-async def list_public_matches(
-    page: int = FastQuery(1, ge=1),
-    pageSize: int = FastQuery(10, ge=1, le=50),
-):
-    """
-    Lista publicznych meczy z paginacją.
-    page – numer strony (od 1)
-    pageSize – liczba wyników na stronę
-    """
-
-    try:
-        offset = (page - 1) * pageSize
-
-        query = (
-            collection.where("isPrivate", "==", False)
-            .order_by("createdAt", direction=Query.DESCENDING)  # <-- DZIAŁA
-            .offset(offset)
-            .limit(pageSize)
-        )
-
-        docs = query.stream()
-        items: list[Match] = []
-
-        for doc in docs:
-            data = doc.to_dict()
-            data["id"] = data.get("id") or doc.id
-            items.append(Match(**data))
-
-        has_more = len(items) == pageSize
-
-        return {
-            "page": page,
-            "pageSize": pageSize,
-            "hasMore": has_more,
-            "items": items,
-        }
-
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
 
 @router.delete("/cleanup")
 async def cleanup_matches():
@@ -243,7 +242,7 @@ async def cleanup_matches():
     - mecze starsze niż 1 dzień (po updatedAt)
     - mecze puste (brak graczy w lobby)
     """
-    now = datetime.utcnow()
+    now = datetime.now(UTC)
     cutoff = now - timedelta(days=1)
 
     deleted_ids = set()
@@ -282,4 +281,53 @@ async def cleanup_matches():
     return {
         "deletedCount": len(deleted_ids),
         "deletedIDs": list(deleted_ids),
+    }
+
+@router.post("/leave")
+async def leave_match(payload: MatchLeaveRequest):
+    """
+    Usuwa gracza z lobby (Firestore) i wypina go z boardgame.io.
+    Usuwa całe lobby, jeśli po wyjściu nie ma już żadnych graczy.
+    """
+    doc_ref = collection.document(payload.matchID)
+    doc = doc_ref.get()
+
+    if not doc.exists:
+        raise HTTPException(status_code=404, detail="MATCH_NOT_FOUND")
+
+    data = doc.to_dict() or {}
+    players = data.get("players", [])
+
+    if payload.playerName not in players:
+        raise HTTPException(status_code=404, detail="PLAYER_NOT_IN_MATCH")
+
+    # usuwamy gracza po nazwie
+    players = [p for p in players if p != payload.playerName]
+
+    # jeśli lobby puste – kasujemy dokument
+    if len(players) == 0:
+        doc_ref.delete()
+        return {
+            "success": True,
+            "matchID": payload.matchID,
+            "playerName": payload.playerName,
+            "deleted": True,
+            "players": [],
+        }
+
+    # inaczej – aktualizujemy
+    doc_ref.update(
+        {
+            "players": players,
+            "updatedAt": datetime.now(UTC),
+        }
+    )
+
+    return {
+        "success": True,
+        "matchID": payload.matchID,
+        "playerName": payload.playerName,
+        "deleted": False,
+        "players": players,
+        "numPlayers": data.get("maxPlayers", len(players)),
     }
