@@ -229,7 +229,7 @@ async def start_match(matchID: str, payload: MatchStartRequest):
     doc_ref.update(
         {
             "status": "Started",
-            "updatedAt": datetime.now(UTC),
+            "updatedAt": datetime.now(timezone.utc),
         }
     )
 
@@ -242,7 +242,7 @@ async def cleanup_matches():
     - mecze starsze niż 1 dzień (po updatedAt)
     - mecze puste (brak graczy w lobby)
     """
-    now = datetime.now(UTC)
+    now = datetime.now(timezone.utc)
     cutoff = now - timedelta(days=1)
 
     deleted_ids = set()
@@ -319,7 +319,7 @@ async def leave_match(payload: MatchLeaveRequest):
     doc_ref.update(
         {
             "players": players,
-            "updatedAt": datetime.now(UTC),
+            "updatedAt": datetime.now(timezone.utc),
         }
     )
 

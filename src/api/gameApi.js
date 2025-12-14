@@ -27,10 +27,14 @@ async function request(endpoint, method = "GET", body) {
   const res = await fetch(`${API_URL}${endpoint}`, options);
 
   if (!res.ok) {
-    const error = await res.json().catch(() => ({}));
-    throw new Error(error.message || "API request failed");
-  }
+    const errorBody = await res.json().catch(() => ({}));
 
+    // 👇 KLUCZOWE
+    throw {
+      status: res.status,
+      detail: errorBody.detail,
+    };
+  }
   return res.json().catch(() => ({}));
 }
 
@@ -99,14 +103,6 @@ export function getMatchDetails(matchID) {
   return request(`/matches/${matchID}`, "GET");
 }
 
-/* // GET list of matches
-export function getAllMatches() {
-  console.log("Jestem w getAllMatches");
-  const result = request(`/api/lobbies`, "GET");
-  console.log("Result to: ", result);
-  return result;
-} */
-
 export async function getAllMatches() {
   console.log("Jestem w getAllMatches");
 
@@ -129,6 +125,33 @@ export async function getAllMatches() {
 
   console.log("Result to:", data);
   return data;
+}
+
+// leave match
+export function leaveGameMatch({ matchID, playerName }) {
+  console.log("matchID: ", matchID);
+  console.log("playerName: ", playerName);
+  return request(`/matches/leave`, "POST", {
+    matchID,
+    playerName,
+  });
+}
+
+// delete lobby
+export async function deleteLobby({ matchID }) {
+  console.log("matchID: ", matchID);
+
+  // nadpisujemy endpoint tylko dla tego requestu
+  const endpoint = `http://localhost:8080/api/lobbies/${matchID}`;
+
+  await fetch(endpoint, {
+    method: "DELETE",
+    headers: {
+      "Content-Type": "application/json",
+    },
+  });
+
+  console.log("Lobby deleted:", matchID);
 }
 
 // POST join match
@@ -158,8 +181,8 @@ export function joinGameMatch({ matchID, playerName, password }) {
   });
 }
 
-// GET match status
-export function getMatchStatus(matchID) {
+// POST match status
+export async function getMatchStatus({ matchID, playerName }) {
   if (MOCK) {
     return mockResponse({
       matchID: "ABC123",
@@ -169,7 +192,32 @@ export function getMatchStatus(matchID) {
       allPlayersJoined: true,
     });
   }
-  return request(`/matches/${matchID}/status`, "GET");
+  //return request(`/matches/${matchID}/status`, "GET");
+
+  try {
+    const res = await request(`/matches/${matchID}/status`, "POST", {
+      playerName,
+    });
+    //const res = await request(`/matches/${matchID}/status`, "GET");
+    console.log("✅ getMatchStatus OK:", res);
+    return res;
+  } catch (err) {
+    console.log("❌ getMatchStatus ERROR:", err);
+
+    if (err.status === 404) {
+      return { status: "not_found" };
+    }
+
+    throw err;
+  }
+  /* try {
+    return await request(`/matches/${matchID}/status`, "GET");
+  } catch (err) {
+    if (err.status === 404 && err.detail === "MATCH_NOT_FOUND") {
+      return { status: "not_found" }; // 👈 NORMALNA ODPOWIEDŹ
+    }
+    throw err; // inne błędy to prawdziwe błędy
+  } */
 }
 
 // POST start match

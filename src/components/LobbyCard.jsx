@@ -3,10 +3,16 @@ import React, { useRef } from "react";
 import { Card } from "primereact/card";
 import { Badge } from "primereact/badge";
 import { Toast } from "primereact/toast";
-
+import { Button } from "primereact/button";
 import { Users } from "./Users";
 
-export const LobbyCard = ({ matchID, numPlayers, players }) => {
+export const LobbyCard = ({
+  matchID,
+  numPlayers,
+  players,
+  leaveLobby,
+  playerName,
+}) => {
   const toast = useRef(null);
 
   const copyToClipboard = () => {
@@ -70,6 +76,14 @@ export const LobbyCard = ({ matchID, numPlayers, players }) => {
           </p>
           <Users players={players} />
         </div>
+
+        <Button
+          style={{ marginTop: "20px", fontSize: "20px" }}
+          label="Leave"
+          icon="pi pi-arrow-left"
+          iconPos="left"
+          onClick={() => leaveLobby({ matchID, playerName })}
+        />
       </Card>
     </>
   );
