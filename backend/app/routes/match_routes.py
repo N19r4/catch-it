@@ -296,25 +296,59 @@ async def cleanup_matches():
 @router.post("/leave")
 async def leave_match(payload: MatchLeaveRequest):
     """
-    Usuwa gracza z lobby (Firestore) i wypina go z boardgame.io.
-    Usuwa całe lobby, jeśli po wyjściu nie ma już żadnych graczy.
+    Idempotentny leave:
+    - jeśli lobby nie istnieje -> success True (już usunięte)
+    - jeśli gracza nie ma w lobby -> success True (już wyszedł)
+    - jeśli wychodzi host -> usuwa lobby
+    - jeśli po wyjściu pusto -> usuwa lobby
+    - w innym przypadku usuwa gracza z listy i aktualizuje updatedAt
     """
     doc_ref = collection.document(payload.matchID)
     doc = doc_ref.get()
 
+    # ✅ Idempotentnie: lobby już nie istnieje
     if not doc.exists:
-        raise HTTPException(status_code=404, detail="MATCH_NOT_FOUND")
+        return {
+            "success": True,
+            "matchID": payload.matchID,
+            "playerName": payload.playerName,
+            "deleted": True,
+            "reason": "ALREADY_DELETED",
+            "players": [],
+        }
 
     data = doc.to_dict() or {}
+    host = data.get("host")
     players = data.get("players", [])
 
+    # ✅ Idempotentnie: gracz już nie jest w lobby
     if payload.playerName not in players:
-        raise HTTPException(status_code=404, detail="PLAYER_NOT_IN_MATCH")
+        return {
+            "success": True,
+            "matchID": payload.matchID,
+            "playerName": payload.playerName,
+            "deleted": False,
+            "reason": "ALREADY_LEFT",
+            "players": players,
+            "numPlayers": data.get("maxPlayers", len(players)),
+        }
 
-    # usuwamy gracza po nazwie
+    # ✅ Jeśli host wychodzi -> zamykamy lobby
+    if payload.playerName == host:
+        doc_ref.delete()
+        return {
+            "success": True,
+            "matchID": payload.matchID,
+            "playerName": payload.playerName,
+            "deleted": True,
+            "reason": "HOST_LEFT",
+            "players": [],
+        }
+
+    # usuń gracza
     players = [p for p in players if p != payload.playerName]
 
-    # jeśli lobby puste – kasujemy dokument
+    # jeśli pusto -> usuń lobby
     if len(players) == 0:
         doc_ref.delete()
         return {
@@ -322,14 +356,15 @@ async def leave_match(payload: MatchLeaveRequest):
             "matchID": payload.matchID,
             "playerName": payload.playerName,
             "deleted": True,
+            "reason": "EMPTY",
             "players": [],
         }
 
-    # inaczej – aktualizujemy
+    # update lobby
     doc_ref.update(
         {
             "players": players,
-            "updatedAt": datetime.now(UTC),
+            "updatedAt": datetime.utcnow(),
         }
     )
 
@@ -338,6 +373,7 @@ async def leave_match(payload: MatchLeaveRequest):
         "matchID": payload.matchID,
         "playerName": payload.playerName,
         "deleted": False,
+        "reason": "LEFT",
         "players": players,
         "numPlayers": data.get("maxPlayers", len(players)),
     }
