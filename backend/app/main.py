@@ -14,13 +14,13 @@ from starlette.middleware.cors import CORSMiddleware
 app = FastAPI(title="Boardgame Lobby API")
 
 origins = [
-    "http://localhost:3000",
+    "http://localhost:3000/",
     "https://catch-it-f025f.web.app/"
 ]
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=origins,
+    allow_origins=["*"],
     allow_credentials=True,
     allow_methods=["*"],   # ważne, żeby OPTIONS też był
     allow_headers=["*"],   # na początek możesz dać *, potem ewentualnie zawęzić

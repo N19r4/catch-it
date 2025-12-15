@@ -11,12 +11,14 @@ from app.models.match_model import (
     MatchCreateRequest,
     MatchJoinRequest,
     MatchStartRequest,
-    MatchLeaveRequest
+    MatchLeaveRequest,
+    MatchHeartbeatRequest
 )
 
 router = APIRouter(prefix="/games/catch-it/matches", tags=["matches"])
 collection = db.collection("lobbies")  # <— MECZE = LOBBY
 
+HEARTBEAT_TIMEOUT = timedelta(seconds=30)
 
 @router.post("/create")
 async def create_match(payload: MatchCreateRequest):
@@ -60,7 +62,11 @@ async def create_match(payload: MatchCreateRequest):
         print("!!! Match created in Firebase, client will connect directly to boardgame.io server")
 
     doc_ref = collection.document(match.id)
-    doc_ref.set(match.dict())
+    match_data = match.dict()
+    match_data["lastSeen"] = {
+        payload.playerName: datetime.now(timezone.utc)
+    }
+    doc_ref.set(match_data)
 
     return {
         "matchID": match.id,
@@ -172,10 +178,14 @@ async def join_match(payload: MatchJoinRequest):
         except Exception as e:
             # Log error but don't fail - client can still connect directly
             print(f"Warning: Boardgame.io join failed: {str(e)}")
-        
+
+        last_seen = data.get("lastSeen") or {}
+        last_seen[payload.playerName] = datetime.now(timezone.utc)
+
         doc_ref.update(
             {
                 "players": players,
+                "lastSeen": last_seen,
                 "updatedAt": datetime.now(timezone.utc),
             }
         )
@@ -331,3 +341,90 @@ async def leave_match(payload: MatchLeaveRequest):
         "players": players,
         "numPlayers": data.get("maxPlayers", len(players)),
     }
+
+
+@router.post("/{matchID}/heartbeat")
+async def match_heartbeat(matchID: str, payload: MatchHeartbeatRequest):
+    doc_ref = collection.document(matchID)
+    doc = doc_ref.get()
+
+    if not doc.exists:
+        raise HTTPException(status_code=404, detail="MATCH_NOT_FOUND")
+
+    data = doc.to_dict() or {}
+    players: list[str] = data.get("players", [])
+    max_players = data.get("maxPlayers", len(players))
+    host = data.get("host")
+
+    if payload.playerName not in players:
+        # tu możesz zamiast 404 dodać auto-join, ale na razie bądźmy restrykcyjni
+        raise HTTPException(status_code=404, detail="PLAYER_NOT_IN_MATCH")
+
+    now = datetime.now(timezone.utc)
+    last_seen = data.get("lastSeen") or {}
+
+    # aktualizujemy lastSeen dla tego gracza
+    last_seen[payload.playerName] = now
+
+    # wyliczamy aktywnych graczy (nie starsi niż 30s)
+    cutoff = now - HEARTBEAT_TIMEOUT
+    active_players: list[str] = []
+
+    for p in players:
+        ts = last_seen.get(p)
+        if isinstance(ts, datetime) and ts >= cutoff:
+            active_players.append(p)
+        elif ts is None:
+            # brak wpisu lastSeen – możesz potraktować jako aktywny lub nie.
+            # Ja przyjmę, że jeszcze aktywny, żeby nie wycinać „starych” na starcie.
+            active_players.append(p)
+        else:
+            # gracz nieaktywny – usuwamy go z mapy
+            last_seen.pop(p, None)
+
+    # aktualizacja dokumentu w Firestore
+    doc_ref.update(
+        {
+            "players": active_players,
+            "lastSeen": last_seen,
+            "updatedAt": now,
+        }
+    )
+
+    all_players_joined = len(active_players) >= max_players
+
+    return {
+        "matchID": data.get("id", matchID),
+        "owner": host,
+        "players": active_players,       # tylko aktywni
+        "numPlayers": max_players,
+        "allPlayersJoined": all_players_joined,
+    }
+
+
+@router.delete("/_wipe_all")
+async def wipe_all_matches(secret: str):
+    """
+    TEST ONLY — Usuwa WSZYSTKIE mecze z bazy danych.
+    Wymaga podania sekretu, aby nikt przypadkiem nie wyczyścił bazy.
+    """
+    TEST_SECRET = "DELETE_EVERYTHING"  # możesz ustawić w env
+
+    if secret != TEST_SECRET:
+        raise HTTPException(status_code=403, detail="Forbidden")
+
+    try:
+        docs = collection.stream()
+        deleted = 0
+
+        for doc in docs:
+            doc.reference.delete()
+            deleted += 1
+
+        return {
+            "success": True,
+            "deletedCount": deleted
+        }
+
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error wiping DB: {e}")

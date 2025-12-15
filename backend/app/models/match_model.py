@@ -52,3 +52,6 @@ class MatchStartRequest(BaseModel):
 class MatchLeaveRequest(BaseModel):
     matchID: str
     playerName: str
+
+class MatchHeartbeatRequest(BaseModel):
+    playerName: str
