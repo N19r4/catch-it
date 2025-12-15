@@ -66,6 +66,7 @@ const LobbyPage = () => {
               playerID,
               numPlayers: data.numPlayers,
               credentials,
+              players: data.players,
             },
           });
         }

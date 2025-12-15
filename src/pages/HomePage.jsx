@@ -184,6 +184,8 @@ const HomePage = () => {
       style={{
         display: "flex",
         justifyContent: "center",
+        alignItems: "center",
+        flexWrap: "wrap",
         minHeight: "calc(100vh - 87px)",
         overflow: "hidden",
         backgroundColor: "#f4f7fa",
