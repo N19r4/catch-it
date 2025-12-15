@@ -152,7 +152,7 @@ export async function deleteLobby({ matchID }) {
 }
 
 // POST join match
-export function joinGameMatch({ matchID, playerName, password }) {
+export async function joinGameMatch({ matchID, playerName, password }) {
   if (MOCK) {
     if (matchID === "FULL") {
       return mockResponse({ success: false, error: "MATCH_FULL" });
@@ -171,11 +171,36 @@ export function joinGameMatch({ matchID, playerName, password }) {
       numPlayers: 4,
     });
   }
-  return request(`/matches/join`, "POST", {
+
+  try {
+    const res = await request(`/matches/join`, "POST", {
     matchID,
     playerName,
     password,
   });
+    return res;
+  } catch (err) {
+    console.log("joinGameMatch ERROR:", err);
+
+    if (err.status === 404) {
+      return { status: "not_found" };
+    }
+    if (err.status === 401) {
+      return { status: "wrong_password" };
+    }
+    if (err.status === 409) {
+      switch (err.detail) {
+        case "NAME_TAKEN":
+          return { status: "name_taken" };
+        case "MATCH_FULL":
+          return { status: "match_full" };
+        default:
+          return { status: "conflict" };
+      }
+    }
+
+    throw err;
+  }
 }
 
 // POST match status

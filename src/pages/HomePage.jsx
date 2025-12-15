@@ -71,26 +71,33 @@ const HomePage = () => {
         password,
       });
 
-      if (!result.success) {
-        switch (result.error) {
-          case "WRONG_PASSWORD":
+      if (result?.status) {
+        switch (result.status) {
+          case "wrong_password":
             showToast(
               "error",
               "Wrong password",
               "The password you entered is incorrect."
             );
-            break;
-          case "MATCH_FULL":
+            return false;
+          case "match_full":
             showToast(
               "warn",
               "Match full",
               "This match already has all players!"
             );
-            break;
+            return false;
+          case "name_taken":
+            showToast(
+              "warn",
+              "Name taken",
+              "This name is already used in the lobby."
+            );
+            return false;
           default:
             showToast("error", "Error", "Something went wrong.");
+            return false;
         }
-        return false;
       }
 
       const credentials = result.playerCredentials;
