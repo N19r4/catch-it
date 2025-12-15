@@ -382,6 +382,10 @@ async def match_heartbeat(matchID: str, payload: MatchHeartbeatRequest):
             # gracz nieaktywny – usuwamy go z mapy
             last_seen.pop(p, None)
 
+    if host not in active_players:
+        doc_ref.delete()
+        raise HTTPException(status_code=404, detail="MATCH_NOT_FOUND")
+
     # aktualizacja dokumentu w Firestore
     doc_ref.update(
         {

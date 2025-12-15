@@ -34,19 +34,15 @@ const LobbyPage = () => {
 
   const handleOk = () => {
     setDialogVisible(false);
-    navigate("/"); // przeniesienie na home
+    navigate("/");
   };
 
   useEffect(() => {
     const fetchStatus = async () => {
       if (hasRedirected.current) return;
       try {
-        const data = await getMatchStatus(matchID);
-
-        console.log("Data status: ", data.status);
-
+        const data = await getMatchStatus({ matchID, playerName });
         if (data.status === "not_found") {
-          console.log("111");
           if (playerName !== owner) {
             handleLobbyClosed();
           } else {
@@ -75,7 +71,6 @@ const LobbyPage = () => {
         }
       } catch (err) {
         if (hasRedirected.current) return;
-        console.log("222");
         console.error("Status error:", err);
         if (err.status === 404) {
           hasRedirected.current = true;
@@ -114,11 +109,8 @@ const LobbyPage = () => {
 
   const leaveLobby = async ({ matchID, playerName }) => {
     try {
-      const data = await getMatchStatus(matchID);
+      const data = await getMatchStatus({ matchID, playerName });
       const owner = data.owner;
-
-      console.log("leave lobby");
-
       if (playerName === owner) {
         await leaveGameMatch({ matchID, playerName });
         await deleteLobby({ matchID, playerName });
@@ -152,7 +144,7 @@ const LobbyPage = () => {
         header="Lobby closed"
         visible={dialogVisible}
         modal
-        closable={false} // brak X w rogu
+        closable={false}
         onHide={() => {}}
         footer={<Button label="OK" onClick={handleOk} autoFocus />}
       >

@@ -29,7 +29,6 @@ async function request(endpoint, method = "GET", body) {
   if (!res.ok) {
     const errorBody = await res.json().catch(() => ({}));
 
-    // 👇 KLUCZOWE
     throw {
       status: res.status,
       detail: errorBody.detail,
@@ -106,7 +105,6 @@ export function getMatchDetails(matchID) {
 export async function getAllMatches() {
   console.log("Jestem w getAllMatches");
 
-  // nadpisujemy endpoint tylko dla tego requestu
   const endpoint = "http://localhost:8080/api/lobbies";
 
   const result = await fetch(endpoint, {
@@ -116,7 +114,6 @@ export async function getAllMatches() {
     },
   });
 
-  // rozpakowujemy JSON raz
   const data = await result.json().catch(() => ({}));
 
   if (!result.ok) {
@@ -127,7 +124,7 @@ export async function getAllMatches() {
   return data;
 }
 
-// leave match
+// POST leave match
 export function leaveGameMatch({ matchID, playerName }) {
   console.log("matchID: ", matchID);
   console.log("playerName: ", playerName);
@@ -137,7 +134,7 @@ export function leaveGameMatch({ matchID, playerName }) {
   });
 }
 
-// delete lobby
+// DELETE delete lobby
 export async function deleteLobby({ matchID }) {
   console.log("matchID: ", matchID);
 
@@ -192,17 +189,17 @@ export async function getMatchStatus({ matchID, playerName }) {
       allPlayersJoined: true,
     });
   }
-  //return request(`/matches/${matchID}/status`, "GET");
 
   try {
-    const res = await request(`/matches/${matchID}/status`, "POST", {
+    console.log("matchID: ", matchID);
+    console.log("playerName: ", playerName);
+    const res = await request(`/matches/${matchID}/heartbeat`, "POST", {
       playerName,
     });
-    //const res = await request(`/matches/${matchID}/status`, "GET");
-    console.log("✅ getMatchStatus OK:", res);
+    console.log("getMatchStatus OK:", res);
     return res;
   } catch (err) {
-    console.log("❌ getMatchStatus ERROR:", err);
+    console.log("getMatchStatus ERROR:", err);
 
     if (err.status === 404) {
       return { status: "not_found" };
@@ -210,14 +207,6 @@ export async function getMatchStatus({ matchID, playerName }) {
 
     throw err;
   }
-  /* try {
-    return await request(`/matches/${matchID}/status`, "GET");
-  } catch (err) {
-    if (err.status === 404 && err.detail === "MATCH_NOT_FOUND") {
-      return { status: "not_found" }; // 👈 NORMALNA ODPOWIEDŹ
-    }
-    throw err; // inne błędy to prawdziwe błędy
-  } */
 }
 
 // POST start match

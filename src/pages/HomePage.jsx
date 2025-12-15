@@ -51,7 +51,6 @@ const HomePage = () => {
   };
 
   const handleJoin = async ({ matchID, playerName, password }) => {
-    console.log("Jestem w handleJoin z id:", matchID);
     try {
       const matchDetails = await getMatchDetails(matchID);
 
@@ -103,21 +102,15 @@ const HomePage = () => {
 
   const handleRandomJoin = async ({ playerName, password }) => {
     try {
-      console.log("Jestem w handleRandomJoin");
       const result = await getAllMatches();
-      console.log("Jestem w handleRandomJoin i mam result");
       const filteredMatches = result.filter(
         ({ isPrivate, players, maxPlayers }) =>
           !isPrivate && players.length < maxPlayers
       );
 
-      console.log("Jest ", filteredMatches.length, " wolnych meczów!");
       if (filteredMatches.length > 0) {
         const randomIndex = Math.floor(Math.random() * filteredMatches.length);
         const randomMatch = filteredMatches[randomIndex];
-
-        console.log("Losowy dostępny mecz:", randomMatch.id);
-
         handleJoin({ matchID: randomMatch.id, playerName, password });
       } else {
         console.log("Brak dostępnych meczów");
