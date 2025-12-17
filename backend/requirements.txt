@@ -4,3 +4,7 @@ firebase-admin==6.5.0
 python-dotenv==1.0.1
 pydantic==2.9.0
 bcrypt
+httpx[http2]
+google-cloud-firestore
+ 
+ 

@@ -1,18 +1,23 @@
 const { Server } = require("boardgame.io/server");
 const { CatchIt } = require("../src/game/game.js");
 
-const server = Server({
-  games: [CatchIt],
-  origins: ["http://localhost:3000", "http://127.0.0.1:3000"],
-});
-
 const PORT = process.env.PORT || 8000;
 
-server.run(PORT, () => {
-  console.log(`=== Boardgame.io Server ===`);
-  console.log(`Port: ${PORT}`);
-  console.log(`Games: ${CatchIt.name}`);
-  console.log(`Min/Max Players: ${CatchIt.minPlayers}-${CatchIt.maxPlayers}`);
-  console.log(`Origins: http://localhost:3000`);
-  console.log(`===========================`);
+// CORS origins - supports environment variable for production
+// Format: comma-separated list of origins
+const corsOriginsEnv = process.env.CORS_ORIGINS || "http://localhost:3000,https://catch-it-szpaq.web.app";
+const origins = corsOriginsEnv.split(",").map(origin => origin.trim());
+
+const server = Server({
+    games: [CatchIt],
+    origins: origins,
+});
+
+server.run({
+    port: PORT,
+    callback: () => {
+        console.log(`Server running on port ${PORT}`);
+        console.log(`Allowed CORS origins: ${origins.join(", ")}`);
+    },
+    host: "0.0.0.0",
 });

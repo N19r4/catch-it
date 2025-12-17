@@ -9,11 +9,12 @@ import { useLocation, useNavigate } from "react-router-dom";
 
 import { CatchIt } from "../game/game";
 import { Board } from "../components/Board";
+import { gameServerURL } from "../api/gameApi";
 
 const CatchItClient = Client({
   game: CatchIt,
   board: Board,
-  multiplayer: SocketIO({ server: "http://localhost:8000" }),
+  multiplayer: SocketIO({ server: gameServerURL }),
   debug: true,
 });
 
