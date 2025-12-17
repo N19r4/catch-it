@@ -1,17 +1,18 @@
 // src/game.js
 // import { INVALID_MOVE } from 'boardgame.io/core';
+const { CARD_PROPERTIES, DECK_COPIES } = require("./cardConstants");
 
 const createDeck = () => {
   const deck = [];
-  const colors = ["brown", "white", "black"];
-  const sizes = ["small", "medium", "large"];
-  const moods = ["happy", "angry", "sad"];
+  const { colors, sizes, feathers } = CARD_PROPERTIES;
   let id = 0;
 
-  for (const color of colors) {
-    for (const size of sizes) {
-      for (const mood of moods) {
-        deck.push({ id: id++, color, size, mood });
+  for (let copy = 0; copy < DECK_COPIES; copy++) {
+    for (const color of colors) {
+      for (const size of sizes) {
+        for (const feather of feathers) {
+          deck.push({ id: id++, color, size, feather });
+        }
       }
     }
   }
@@ -23,7 +24,7 @@ const differsByOneFeature = (cardA, cardB) => {
 
   if (cardA.color !== cardB.color) diffCount++;
   if (cardA.size !== cardB.size) diffCount++;
-  if (cardA.mood !== cardB.mood) diffCount++;
+  if (cardA.feather !== cardB.feather) diffCount++;
 
   return diffCount === 1 || diffCount === 0;
 };
@@ -90,7 +91,7 @@ const CatchIt = {
 
   moves: {
     takeCard({ G, ctx }, cardId, playerID) {
-      if (G.gameOver) return;
+      if (G.gameOver || G.passedPlayers[playerID]) return;
 
       const indexOnBoard = G.board.findIndex(
         (card) => card != null && card.id === cardId
@@ -145,8 +146,8 @@ const CatchIt = {
         const deck = createDeck();
         let shuffledDeck = random.Shuffle(deck);
 
-        const boardCards = shuffledDeck.slice(0, 16);
-        shuffledDeck = shuffledDeck.slice(16);
+        const boardCards = shuffledDeck.slice(0, 25);
+        shuffledDeck = shuffledDeck.slice(25);
 
         const playerCollections = Array(ctx.numPlayers)
           .fill(null)
@@ -158,10 +159,11 @@ const CatchIt = {
         }
         G.board = boardCards;
         G.playerCollections = playerCollections;
+        G.passedPlayers = Array(ctx.numPlayers).fill(false);
       },
       endIf: () => false,
     },
   },
 };
 
-module.exports = { CatchIt };
+module.exports = { CatchIt, differsByOneFeature };

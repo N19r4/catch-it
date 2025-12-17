@@ -5,7 +5,7 @@ import { ProgressBar } from "primereact/progressbar";
 import { Button } from "primereact/button";
 import { useNavigate } from "react-router-dom";
 
-const GameOverModal = ({ scores, ctx }) => {
+const GameOverModal = ({ scores, ctx, playerNames }) => {
   const navigate = useNavigate();
 
   if (!scores) return null;
@@ -17,7 +17,11 @@ const GameOverModal = ({ scores, ctx }) => {
   }, []);
 
   const rankings = scores
-    .map((score, index) => ({ playerID: index, score }))
+    .map((score, index) => ({
+      playerID: index,
+      score,
+      playerName: playerNames?.[index] || `Player ${index}`,
+    }))
     .sort((a, b) => b.score - a.score);
 
   return (
@@ -32,11 +36,15 @@ const GameOverModal = ({ scores, ctx }) => {
       <div style={{ textAlign: "center" }}>
         {winners.length > 1 ? (
           <h2 style={{ color: "#4CAF50", marginBottom: "20px" }}>
-            🏆 Tie! Players {winners.join(", ")} Won!
+            🏆 Tie!{" "}
+            {winners
+              .map((id) => playerNames?.[id] || `Player ${id}`)
+              .join(", ")}{" "}
+            Won!
           </h2>
         ) : (
           <h2 style={{ color: "#4CAF50", marginBottom: "20px" }}>
-            🏆 Player {winners[0]} Wins!
+            🏆 {playerNames?.[winners[0]] || `Player ${winners[0]}`} Wins!
           </h2>
         )}
 
@@ -49,7 +57,7 @@ const GameOverModal = ({ scores, ctx }) => {
           }}
         >
           <h3 style={{ marginBottom: "15px" }}>Final Scores</h3>
-          {rankings.map(({ playerID, score }, index) => (
+          {rankings.map(({ playerID, score, playerName }, index) => (
             <div
               key={playerID}
               style={{
@@ -73,7 +81,7 @@ const GameOverModal = ({ scores, ctx }) => {
                     : index === 2
                       ? "🥉"
                       : ""}{" "}
-                Player {playerID}
+                {playerName}
               </span>
               <span
                 style={{
@@ -143,7 +151,7 @@ const Countdown = ({ onFinish }) => {
     if (count > 0) {
       const timer = setTimeout(() => setCount(count - 1), 1000);
       return () => clearTimeout(timer);
-    } else {
+    } else if (count === 0 && onFinish) {
       onFinish();
     }
   }, [count, onFinish]);
@@ -173,16 +181,59 @@ const Countdown = ({ onFinish }) => {
   );
 };
 
-export const Board = ({ G, ctx, moves, playerID }) => {
-  const [checked, setChecked] = useState(true);
+const CardImage = ({ card }) => {
+  const sizeMap = {
+    small: "60px",
+    medium: "90px",
+    large: "120px",
+  };
 
-  const [showBoard, setShowBoard] = useState(false);
+  const size = sizeMap[card.size] || "90px";
+
+  return (
+    <img
+      src={`/assets/cards/${card.feather} - ${card.color}.svg`}
+      alt={`${card.color} ${card.feather}`}
+      style={{
+        width: size,
+        height: size,
+        objectFit: "contain",
+      }}
+    />
+  );
+};
+
+export const Board = ({
+  G,
+  ctx,
+  moves,
+  playerID,
+  matchData,
+  matchID: propsMatchID,
+}) => {
+  const [checked, setChecked] = useState(true);
+  const [showCountdown, setShowCountdown] = useState(false);
+
+  const matchID = propsMatchID || matchData?.matchID;
+  const players = matchData?.players;
 
   const props = { ctx, G, moves, playerID };
 
+  const storageKey = `countdown-shown-${matchID}-${playerID}`;
+
   const isWaitingPhase = ctx?.phase === "waiting";
   const isGamePhase = ctx?.phase === "realtimePhase";
-  const showCountdown = isGamePhase && !showBoard;
+
+  useEffect(() => {
+    if (ctx?.phase === "realtimePhase" && matchID) {
+      const hasShownCountdown = sessionStorage.getItem(storageKey);
+
+      if (!hasShownCountdown) {
+        setShowCountdown(true);
+        sessionStorage.setItem(storageKey, "true");
+      }
+    }
+  }, [ctx?.phase, matchID, storageKey]);
 
   if (!G || !ctx) {
     console.warn("Board: G or ctx is undefined!");
@@ -200,14 +251,20 @@ export const Board = ({ G, ctx, moves, playerID }) => {
     <div>
       {isWaitingPhase && <WaitingRoom {...props} />}
 
-      {showCountdown && <Countdown onFinish={() => setShowBoard(true)} />}
+      {showCountdown && (
+        <Countdown
+          onFinish={() => {
+            setShowCountdown(false);
+          }}
+        />
+      )}
 
-      {isGamePhase && showBoard && (
+      {isGamePhase && !showCountdown && (
         <div style={{ textAlign: "center" }}>
           <div
             style={{
               display: "grid",
-              gridTemplateColumns: "repeat(4, 200px)",
+              gridTemplateColumns: "repeat(5, 200px)",
               justifyContent: "center",
               gap: "10px",
               margin: "50px 0",
@@ -221,6 +278,9 @@ export const Board = ({ G, ctx, moves, playerID }) => {
                 <div
                   key={index}
                   style={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
                     border: "1px solid gray",
                     borderRadius: "8px",
                     padding: "10px",
@@ -241,13 +301,9 @@ export const Board = ({ G, ctx, moves, playerID }) => {
                   }}
                 >
                   {card ? (
-                    <>
-                      <p>{card.color}</p>
-                      <p>{card.size}</p>
-                      <p>{card.mood}</p>
-                    </>
+                    <CardImage card={card} />
                   ) : (
-                    <p style={{ color: "#999" }}>taken</p>
+                    <p style={{ color: "#999" }}></p>
                   )}
                 </div>
               );
@@ -259,6 +315,9 @@ export const Board = ({ G, ctx, moves, playerID }) => {
               <div
                 key={card.id}
                 style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
                   backgroundColor: "#fff",
                   border: "2px solid green",
                   borderRadius: "8px",
@@ -272,9 +331,7 @@ export const Board = ({ G, ctx, moves, playerID }) => {
                   transition: "transform 0.3s ease",
                 }}
               >
-                <p>{card.color}</p>
-                <p>{card.size}</p>
-                <p>{card.mood}</p>
+                <CardImage card={card} />
               </div>
             ))}
           </div>
@@ -293,7 +350,11 @@ export const Board = ({ G, ctx, moves, playerID }) => {
           </div>
 
           {G.gameOver && G.finalScores && (
-            <GameOverModal scores={G.finalScores} ctx={ctx} />
+            <GameOverModal
+              scores={G.finalScores}
+              ctx={ctx}
+              playerNames={players}
+            />
           )}
         </div>
       )}
