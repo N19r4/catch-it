@@ -12,7 +12,7 @@ echo ""
 
 # Update backend CORS
 echo "Updating backend CORS..."
-gcloud run services update catch-it-backend \
+gcloud run services update catchit-backend \
     --region $REGION \
     --project $PROJECT_ID \
     --update-env-vars "CORS_ORIGINS=${FRONTEND_URL},https://catch-it-f025f.firebaseapp.com"
@@ -21,7 +21,7 @@ echo ""
 
 # Update game server CORS
 echo "Updating game server CORS..."
-gcloud run services update catch-it-game-server \
+gcloud run services update catchit-server \
     --region $REGION \
     --project $PROJECT_ID \
     --update-env-vars "CORS_ORIGINS=${FRONTEND_URL},https://catch-it-f025f.firebaseapp.com"

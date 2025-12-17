@@ -5,7 +5,7 @@ const PORT = process.env.PORT || 8000;
 
 // CORS origins - supports environment variable for production
 // Format: comma-separated list of origins
-const corsOriginsEnv = process.env.CORS_ORIGINS || "http://localhost:3000,https://catch-it-szpaq.web.app";
+const corsOriginsEnv = process.env.CORS_ORIGINS || "http:/ / localhost: 3000, https://catch-it-f025f.web.app";
 const origins = corsOriginsEnv.split(",").map(origin => origin.trim());
 
 const server = Server({

@@ -12,17 +12,17 @@ import { Board } from "../components/Board";
 import { gameServerURL } from "../api/gameApi";
 
 const CatchItClient = Client({
-  game: CatchIt,
-  board: Board,
-  multiplayer: SocketIO({ server: gameServerURL }),
-  debug: true,
+    game: CatchIt,
+    board: Board,
+    multiplayer: SocketIO({ server: gameServerURL }),
+    debug: true,
 });
 
 function GamePage() {
-  const location = useLocation();
-  const navigate = useNavigate();
-  const { matchID, playerName, playerID, numPlayers, credentials } =
-    location.state || {};
+    const location = useLocation();
+    const navigate = useNavigate();
+    const { matchID, playerName, playerID, numPlayers, credentials } =
+        location.state || {};
 
   if (!matchID || !playerName || playerID === undefined || !numPlayers) {
     navigate("/");

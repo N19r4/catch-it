@@ -1,7 +1,7 @@
 # Quick Start - Deploy to Your Projects
 
 Your projects are configured:
-- **GCP Project**: `catchit-1`
+- **GCP Project**: `catchit`
 - **Firebase Project**: `catch-it-f025f`
 
 ## Step 1: Grant Permissions (One-time setup)
@@ -17,7 +17,7 @@ gcloud services enable \
     artifactregistry.googleapis.com \
     firestore.googleapis.com \
     firebase.googleapis.com \
-    --project=szpaqq-catchit-1
+    --project=catch-it-f025f-479515
 ```
 
 ## Step 3: Enable Firestore

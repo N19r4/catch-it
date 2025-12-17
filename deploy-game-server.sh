@@ -5,8 +5,8 @@
 set -e
 
 PROJECT_ID=$(gcloud config get-value project)
-REGION=${REGION:-us-central1}
-SERVICE_NAME="catch-it-game-server"
+REGION=${REGION:-europe-central2}
+SERVICE_NAME="catchit-server"
 
 echo "🚀 Deploying Game Server to Cloud Run"
 echo "Project: $PROJECT_ID"
@@ -25,6 +25,7 @@ cp server/package*.json "$TEMP_DIR/server/"
 cp server/server.js "$TEMP_DIR/server/"
 mkdir -p "$TEMP_DIR/src/game"
 cp src/game/game.js "$TEMP_DIR/src/game/"
+cp src/game/cardConstants.js "$TEMP_DIR/src/game/"
 
 echo "📦 Building container..."
 cd "$TEMP_DIR"
